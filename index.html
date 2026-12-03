@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Margin">
+<meta name="apple-mobile-web-app-title" content="Lantern">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Margin</title>
+<title>Lantern</title>
 <style>
 :root{--bg:#f4efe4;--card:#fffdf8;--ink:#1d1b18;--muted:#6b645a;--line:#e3dccd;--accent:#a8481a;--accent-ink:#fff;--good:#2f6b4a;--soft:#efe6d4}
 @media (prefers-color-scheme:dark){:root{--bg:#161513;--card:#201e1b;--ink:#efe9dd;--muted:#a39a8b;--line:#34302a;--accent:#e0804f;--accent-ink:#161513;--good:#7dbb95;--soft:#2a2722}}
@@ -83,7 +83,7 @@ label.check input{width:22px;height:22px}
 </head>
 <body>
 <div class="app">
-  <header class="top"><h1>Margin</h1><span class="chip" id="streakChip" aria-label="Current streak"></span></header>
+  <header class="top"><h1>Lantern</h1><span class="chip" id="streakChip" aria-label="Current streak"></span></header>
   <main id="view" tabindex="-1"></main>
 </div>
 <nav class="tabs" aria-label="Sections"><div class="in" id="tabs"></div></nav>
@@ -460,7 +460,7 @@ function backupStale() { const any = S.active.length > 2; if (!any) return false
 function exportData() {
   S.lastBackup = dayKey(dayNum()); Store.save(S);
   const blob = new Blob([JSON.stringify({ app: 'margin', schema: SCHEMA, exportedAt: new Date().toISOString(), data: S }, null, 1)], { type: 'application/json' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: 'margin-backup-' + S.lastBackup + '.json' }); document.body.append(a); a.click(); a.remove();
+  const a = h('a', { href: URL.createObjectURL(blob), download: 'lantern-backup-' + S.lastBackup + '.json' }); document.body.append(a); a.click(); a.remove();
   toast('Backup saved.'); render();
 }
 function importFile(f) {
