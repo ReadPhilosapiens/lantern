@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4efe4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Margin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Margin</title>
+<style>
+:root{--bg:#f4efe4;--card:#fffdf8;--ink:#1d1b18;--muted:#6b645a;--line:#e3dccd;--accent:#a8481a;--accent-ink:#fff;--good:#2f6b4a;--soft:#efe6d4}
+@media (prefers-color-scheme:dark){:root{--bg:#161513;--card:#201e1b;--ink:#efe9dd;--muted:#a39a8b;--line:#34302a;--accent:#e0804f;--accent-ink:#161513;--good:#7dbb95;--soft:#2a2722}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,.serif{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-weight:600;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.app{max-width:560px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 92px)}
+header.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+header.top h1{font-size:26px;margin:0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--soft);font-size:14px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 14px}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin:0 0 6px}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.block{width:100%}
+.btn.small{min-height:44px;padding:0 14px;font-size:15px}
+.row{display:flex;gap:10px}
+.row>.btn{flex:1}
+.hero h2{font-size:28px;line-height:1.15;margin:4px 0 8px}
+.hero .hook{font-size:17px;margin:0 0 16px}
+.list{list-style:none;margin:0;padding:0}
+.list li{margin:0 0 10px}
+.lesson-row{width:100%;text-align:left;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:64px}
+.lesson-row .t{font-weight:600;display:block}
+.lesson-row .s{font-size:14px;color:var(--muted);display:block}
+.tick{margin-left:auto;flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px}
+.tick.on{background:var(--good);border-color:var(--good);color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.chips button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs .in{display:flex;max-width:560px;width:100%}
+nav.tabs button{flex:1;min-height:60px;border:0;background:none;font-size:13px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+nav.tabs button[aria-current="page"]{color:var(--accent)}
+nav.tabs .ico{font-size:20px;line-height:1}
+.badge{position:absolute;top:8px;left:calc(50% + 8px);background:var(--accent);color:var(--accent-ink);border-radius:999px;font-size:11px;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.stat b{display:block;font-size:26px;font-family:Georgia,serif}
+.stat span{font-size:13px;color:var(--muted)}
+.week{display:flex;justify-content:space-between;margin-top:14px}
+.week div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px}
+.dot.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.dot.frz{border-color:#5b8fb9;color:#5b8fb9}
+/* reader */
+.reader{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 14px)}
+.reader[hidden]{display:none}
+.reader .bar{display:flex;gap:4px;max-width:560px;width:100%;margin:0 auto 10px}
+.reader .bar i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.reader .bar i.on{background:var(--accent)}
+.reader .head{display:flex;align-items:center;justify-content:space-between;max-width:560px;width:100%;margin:0 auto}
+.icon-btn{min-width:44px;min-height:44px;border:0;background:none;font-size:22px;border-radius:12px}
+.reader .body{flex:1;overflow:auto;max-width:560px;width:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center;padding:10px 0}
+.reader .body h2{font-size:30px;line-height:1.15;margin:0 0 14px}
+.reader .body p.big{font-family:Georgia,serif;font-size:22px;line-height:1.45;margin:0}
+.reader .nav{max-width:560px;width:100%;margin:0 auto}
+textarea{width:100%;min-height:110px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px;font:inherit;resize:vertical}
+.answer{border-left:4px solid var(--accent);padding:10px 14px;background:var(--soft);border-radius:0 12px 12px 0;margin-top:14px}
+label.check{display:flex;align-items:center;gap:10px;min-height:44px;margin:14px 0}
+label.check input{width:22px;height:22px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
+.warn{border-color:var(--accent)}
+.hint{font-size:14px}
+@media (prefers-reduced-motion:no-preference){.reader .body>*{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><h1>Margin</h1><span class="chip" id="streakChip" aria-label="Current streak"></span></header>
+  <main id="view" tabindex="-1"></main>
+</div>
+<nav class="tabs" aria-label="Sections"><div class="in" id="tabs"></div></nav>
+<section class="reader" id="reader" hidden aria-modal="true" role="dialog" aria-label="Lesson"></section>
+
+<script>
+'use strict';
+/* ================= CONTENT (original micro-lessons) ================= */
+const SHELVES = [
+  {id:'psych', name:'Psychology'},
+  {id:'phil', name:'Philosophy'},
+  {id:'think', name:'Critical thinking'},
+  {id:'trade', name:'Trading mind'}
+];
+const LESSONS = [
+ {id:'loss-aversion',shelf:'psych',title:'Loss aversion',hook:'Losing 50 hurts more than finding 50 feels good.',
+  cards:['In experiments, people usually want a possible gain of roughly twice the size before they accept a coin-flip chance of losing. Pain from a loss is weighted heavier than pleasure from an equal win.',
+  'This is not stupidity. For most of history a loss of food, shelter or standing could end you, while an equal gain only made life a bit better. The asymmetry was a survival setting.',
+  'Today it shows up as holding losing positions so the loss never becomes "real", keeping dead subscriptions, and staying in plans that stopped working because leaving feels like losing.',
+  'The tell: you defend a choice by pointing at what you already put in, not at what it will give you next.'],
+  q:'Why do people hold onto losing choices longer than they should?',a:'Losses are felt roughly twice as strongly as equal gains, so closing a loser makes the pain real. We avoid that pain instead of judging the future.',
+  act:'Find one thing you keep only because quitting would feel like losing. Judge it as if you were starting fresh today.'},
+ {id:'intermittent-reward',shelf:'psych',title:'Intermittent reinforcement',hook:'The reward you cannot predict is the one you cannot stop chasing.',
+  cards:['When a reward comes every time, the behaviour fades quickly once rewards stop. When it comes unpredictably, the behaviour becomes stubborn. Slot machines run on this schedule.',
+  'The brain’s anticipation system is most active around uncertainty. "Maybe this time" grips harder than "definitely".',
+  'Feeds, notifications and inconsistent people all run on it, often without anyone planning it. Hot-and-cold attention ties you tighter than steady attention.',
+  'The tell: you check, refresh or return not because it was good, but because last time it might have been.'],
+  q:'Why are unpredictable rewards harder to quit than predictable ones?',a:'Uncertainty drives anticipation, so behaviour rewarded on a variable schedule keeps going long after the rewards stop.',
+  act:'Name one app or person you check "just in case". Give it one fixed time slot today instead.'},
+ {id:'dissonance',shelf:'psych',title:'Cognitive dissonance',hook:'We rarely change beliefs to fit facts. We often change facts to fit what we did.',
+  cards:['Holding two clashing thoughts, like "I am smart" and "I made a dumb choice", is genuinely uncomfortable. The mind moves fast to end it.',
+  'The quickest fix is usually not changing behaviour but reinterpreting it: the choice was not dumb, the situation was unfair, it will pay off later.',
+  'The more you sacrificed for something, the harder you defend it. Effort justifies itself.',
+  'The tell: a sudden rush of good reasons that arrives right after you feel embarrassed.'],
+  q:'What does the mind usually do to end dissonance?',a:'It reinterprets the evidence or the action to protect self-image, instead of changing the belief or the behaviour.',
+  act:'Next time you feel defensive, write the one sentence you are trying not to say.'},
+ {id:'spotlight',shelf:'psych',title:'The spotlight effect',hook:'Almost nobody watches you as closely as you do.',
+  cards:['People reliably overestimate how much others notice their looks, slips and awkward moments. You are the centre of your own experience, so you assume you are the centre of theirs.',
+  'Everyone else is busy running the same program about themselves.',
+  'The cost is quiet: we skip posting, speaking, asking or trying, to dodge an audience that mostly is not paying attention.',
+  'This does not mean nothing matters. It means the imagined jury is far harsher and far more attentive than the real one.'],
+  q:'Why do we overestimate how much others notice us?',a:'We project our own self-focus onto others, who are mostly focused on themselves.',
+  act:'Do one small thing today you have delayed because of how it might look.'},
+ {id:'helplessness',shelf:'psych',title:'Learned helplessness',hook:'Sometimes you stop trying not because you can’t, but because you once couldn’t.',
+  cards:['After repeated failures where effort changed nothing, people and animals can stop trying even when escape later becomes possible.',
+  'Later research turned the idea around: passivity may be the default reaction to bad events. What has to be learned is that control exists.',
+  'It hides in phrases like "that’s just how I am" or "nothing works for me": broad, permanent explanations for specific setbacks.',
+  'The way out is small, proof-producing wins: tasks where effort visibly changes the result.'],
+  q:'According to later research, what has to be learned: helplessness or control?',a:'Control. Passivity can be the default; experiencing that effort changes outcomes is what has to be learned.',
+  act:'Pick one task where effort pays off within an hour. Do it and notice the result.'},
+ {id:'dichotomy-control',shelf:'phil',title:'The dichotomy of control',hook:'Half your stress comes from guarding a gate you don’t own.',
+  cards:['The Stoics split everything into two piles: what is up to you (judgments, choices, effort) and what is not (other people, results, reputation, the market).',
+  'Suffering grows when your peace is tied to the second pile.',
+  'This is not passivity. An archer owns his aim, his practice and his release. The wind is not his. He shoots as well as he can and accepts where the arrow lands.',
+  'The tell: you replay a conversation trying to change what the other person thinks.'],
+  q:'In the archer image, what is in his control and what is not?',a:'Aim, practice and release are his. The wind, and so where the arrow lands, are not.',
+  act:'Write today’s worry. Underline only the part that is actually your move.'},
+ {id:'bad-faith',shelf:'phil',title:'Bad faith',hook:'"I had no choice" is usually a choice.',
+  cards:['Sartre held that we are radically free, and that freedom is heavy. So we often pretend we aren’t, hiding behind roles, rules or circumstance.',
+  'His example is a waiter who performs "waiter" so completely that he can avoid facing that he chooses it every moment.',
+  'Bad faith is self-deception about your own freedom: "I’m just like this", "my job made me", "everyone does it".',
+  'Constraints are real. Bad faith is denying that you still choose how to respond inside them.'],
+  q:'What is bad faith?',a:'Self-deception that denies your own freedom by hiding behind roles, nature or circumstances.',
+  act:'Catch one "I have to" today and rephrase it as "I’m choosing to, because…".'},
+ {id:'amor-fati',shelf:'phil',title:'Amor fati',hook:'Not putting up with what happened. Wanting it.',
+  cards:['Nietzsche’s phrase means love of fate: not just tolerating what happened, but embracing it as part of what made you.',
+  'It goes one step past acceptance. Acceptance says "fine". Amor fati says "this too, I’ll use".',
+  'In practice every setback becomes material. The question moves from "why me" to "what does this make possible".',
+  'It is not pretending pain is good. It is refusing to let the past be only a wound.'],
+  q:'How does amor fati go beyond acceptance?',a:'It embraces what happened as material to use, rather than merely tolerating it.',
+  act:'Take one recent setback and write one thing it made possible.'},
+ {id:'via-negativa',shelf:'phil',title:'Via negativa',hook:'You often improve more by removing than by adding.',
+  cards:['Via negativa is the idea that you can understand or improve something through what you take away. Old theologians described God by what He is not; the logic travels well.',
+  'We are biased toward addition: a new habit, a new app, a new course. Subtraction feels like doing nothing, so it gets undervalued.',
+  'Yet the biggest gains are often removals: one bad habit, one draining commitment, one setup that keeps losing.',
+  'The tell: your fix for overwhelm is adding another system.'],
+  q:'What is the core idea of via negativa?',a:'Improve or understand by subtracting what harms, rather than adding more.',
+  act:'Remove one thing from your day today. Do not replace it.'},
+ {id:'memento-mori',shelf:'phil',title:'Memento mori',hook:'Remember you will die, and spend today accordingly.',
+  cards:['The Stoics kept death close in mind, not to be morbid, but to sharpen priorities.',
+  'Time feels endless, so we postpone the important for the urgent. Finitude breaks that spell.',
+  'A practical version: estimate how many more summers, or visits with a parent, you are likely to get. The number is smaller than it feels.',
+  'The tell: "someday" is carrying most of your plans.'],
+  q:'What is the purpose of memento mori?',a:'To use awareness of finitude to sharpen priorities and stop postponing what matters.',
+  act:'Do one "someday" thing today, even a ten-minute version.'},
+ {id:'survivorship',shelf:'think',title:'Survivorship bias',hook:'You study the winners because the losers left the room.',
+  cards:['When you only see what made it through a filter, you draw conclusions from a skewed sample. The failures are invisible, so the pattern looks like a recipe.',
+  'Classic case: in WWII, analysts looked at bullet holes on planes that came back. The insight was to armour where returning planes had no holes, because planes hit there never returned.',
+  'Today: dropout billionaires, traders posting wins, "I did X and it worked" stories. You never hear from the many who did X and vanished.',
+  'The question to ask: where are the people who did the same thing and failed?'],
+  q:'In the WWII planes example, where should armour go, and why?',a:'Where returning planes showed no damage, because planes hit there did not come back.',
+  act:'For the next success story you see, ask how many did the same and failed.'},
+ {id:'motte-bailey',shelf:'think',title:'Motte and bailey',hook:'A bold claim retreats to a boring one the moment it is challenged.',
+  cards:['Named after a castle design: an open, pleasant field (the bailey) and a defensible tower (the motte). When attacked, retreat to the tower; when it is safe, go back out.',
+  'In argument: someone makes a strong, controversial claim. Pushed, they fall back to a weak, obvious one and act as if that was the point all along.',
+  'Example: "money is meaningless" becomes "I just meant money isn’t everything" under pressure, then quietly returns later.',
+  'The fix: ask "which version are we discussing?" and keep the conversation there.'],
+  q:'How does a motte-and-bailey move work?',a:'Make a bold claim, retreat to a modest defensible one when challenged, then return to the bold one.',
+  act:'Spot one argument today that slides between a strong and a weak version.'},
+ {id:'base-rate',shelf:'think',title:'Base rate neglect',hook:'A vivid detail can drown out the number that matters.',
+  cards:['The base rate is how common something is in general. We tend to ignore it once we hear specific, vivid information.',
+  'Example: a test with a 10% false-positive rate, for a disease 1 in 1,000 people have. Test 1,000 people: about 1 true positive, about 100 false ones.',
+  'So a positive result still most likely means you do not have it. We feel the specific story and forget the background odds.',
+  'The habit: before judging a case, ask "how often does this happen in general?"'],
+  q:'Why is a positive result for a rare disease often wrong, even with a decent test?',a:'Because the condition is rare, false positives from the large healthy group outnumber the true positives.',
+  act:'Before reacting to a scary headline today, look up how common the thing actually is.'},
+ {id:'steelman',shelf:'think',title:'Steelmanning',hook:'If you can’t argue their side well, you don’t yet understand yours.',
+  cards:['A strawman is a weak version of the other view, easy to knock down. A steelman is the strongest version, the one its best defender would recognise.',
+  'Building it forces you to see why smart people hold the view, not just why you think they are wrong.',
+  'If your position survives the steelman, it is sturdier. If not, you learned something cheaply.',
+  'The test: could you state their view so well they would say "yes, exactly"?'],
+  q:'What is the test of a good steelman?',a:'The other side would agree you stated their view well: "yes, exactly".',
+  act:'Write the strongest case for a view you disagree with, in three sentences.'},
+ {id:'second-order',shelf:'think',title:'Second-order thinking',hook:'First order: what happens next. Second order: and then what?',
+  cards:['Most decisions are judged by their immediate effect. Second-order thinking asks about the consequences of those consequences.',
+  'Example: a painkiller removes pain today. Leaning on it can hide the cause and build dependence.',
+  'Many bad choices look good at first order and fail at second. Many good ones feel costly up front.',
+  'The habit: for any real decision, ask "and then what?" twice.'],
+  q:'What question drives second-order thinking?',a:'"And then what?", looking past immediate effects to the effects of those effects.',
+  act:'Take one decision this week and ask "and then what?" twice before committing.'},
+ {id:'process-outcome',shelf:'trade',title:'Process over outcome',hook:'A good trade can lose. A bad trade can win.',
+  cards:['One result tells you very little. Markets hold enough randomness that a well-planned trade can lose and a reckless one can pay.',
+  'Judging yourself by single outcomes rewards luck and punishes discipline, the opposite of what builds skill.',
+  'Grade each trade on process: did I follow my setup, my size, my stop, my exit plan?',
+  'Over a large sample, good process shows in results. Over a small one it doesn’t. That is why sample size matters.'],
+  q:'What should a single trade be graded on?',a:'Process: whether you followed setup, size, stop and exit rules, not the profit or loss.',
+  act:'Add a "followed plan: yes/no" column to your trade journal.'},
+ {id:'revenge-trading',shelf:'trade',title:'Revenge trading',hook:'The trade right after a loss is the most dangerous one you will take.',
+  cards:['After a loss, the urge to win it back now is strong. It feels like correcting a mistake; it is actually a new, unplanned risk.',
+  'Revenge trades usually break rules: bigger size, weaker setups, no waiting.',
+  'The engine is loss aversion plus ego: the loss feels like an insult that has to be answered.',
+  'The fix is mechanical, not willpower: a rule like "two losses and I’m done for the day", decided before the session.'],
+  q:'Why beat revenge trading with a pre-set rule instead of willpower?',a:'The urge peaks right after a loss, when judgment is worst. A rule set in advance needs no in-the-moment discipline.',
+  act:'Write your daily loss limit and stop rule where you will see it before trading.'},
+ {id:'position-sizing',shelf:'trade',title:'Position sizing',hook:'You don’t control the outcome. You control how much it can hurt.',
+  cards:['Fixed-fractional sizing means risking a small, fixed percentage of the account on each trade.',
+  'Size = (account × risk %) ÷ distance to stop. The stop decides the size, not your conviction.',
+  'At 1% risk, ten straight losses cost under 10% of the account. At 10% risk, the same streak costs about two thirds of it.',
+  'Losing streaks will come. Sizing decides whether you are still around after them.'],
+  q:'How is position size worked out with fixed-fractional risk?',a:'Account size times risk percent, divided by the distance to the stop.',
+  act:'Work out your exact size for your next setup before the session, not during it.'},
+ {id:'recency-bias',shelf:'trade',title:'Recency bias',hook:'The last few trades feel like the whole truth.',
+  cards:['Recency bias is giving recent events more weight than they deserve. Three wins feel like "I’ve cracked it"; three losses feel like "the system is broken".',
+  'Both read noise as signal. A handful of trades is too small a sample to judge a strategy.',
+  'It drives two classic errors: sizing up after a hot streak, and dropping a sound system during a normal drawdown.',
+  'Defend with numbers: judge a setup on dozens of journaled trades, not on your mood.'],
+  q:'What two errors does recency bias cause in trading?',a:'Sizing up after a short win streak, and abandoning a sound system after a normal losing streak.',
+  act:'Before changing anything in your strategy, count how many trades the change is based on.'},
+ {id:'plan-before-open',shelf:'trade',title:'The plan before the open',hook:'Decisions made calm beat decisions made in motion.',
+  cards:['Moving price pulls emotion. Plans made before the session are made with a cooler head.',
+  'A pre-session plan covers key levels, bias, which setups you will take, size, the day’s max loss, and what would make you sit out.',
+  'During the session your job shrinks to executing what you already decided, or doing nothing.',
+  'The tell: you are deciding whether a trade is valid while it is already moving.'],
+  q:'What should your job during the session shrink to?',a:'Executing the plan you already made, or doing nothing.',
+  act:'Write tomorrow’s plan tonight: levels, setups, size, max loss.'}
+];
+const LESSON_BY_ID = Object.fromEntries(LESSONS.map(l => [l.id, l]));
+// Interleave shelves so "next lesson" rotates topics
+const ORDER = (() => { const by = SHELVES.map(s => LESSONS.filter(l => l.shelf === s.id)); const out = []; for (let i = 0; by.some(a => a[i]); i++) by.forEach(a => a[i] && out.push(a[i].id)); return out; })();
+
+/* ================= DATES (local days) ================= */
+function dayNum(d = new Date()) { return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); }
+function dayKey(n) { const d = new Date(n * 86400000); return d.toISOString().slice(0, 10); }
+function keyToNum(k) { return Math.floor(Date.parse(k + 'T00:00:00Z') / 86400000); }
+
+/* ================= STORE ================= */
+const KEY = 'margin.v1', UNDO_KEY = 'margin.undo', SCHEMA = 1;
+const INTERVALS = [0, 1, 3, 7, 16, 35];
+function blank() { return { schema: SCHEMA, read: {}, deck: {}, log: [], active: [], frozen: [], freezes: 1, best: 0, awarded: 0, lastBackup: null }; }
+const Store = {
+  load() { try { const raw = localStorage.getItem(KEY); if (!raw) return blank(); const v = validate(JSON.parse(raw)); return v.ok ? v.data : blank(); } catch (e) { return blank(); } },
+  save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { toast('Could not save. Storage may be full or blocked.'); } }
+};
+let S = Store.load();
+
+/* ================= VALIDATION (for imports and stored data) ================= */
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function validate(o) {
+  try {
+    if (!o || typeof o !== 'object') return { ok: false };
+    if (o.app === 'margin') { if (o.schema !== SCHEMA) return { ok: false, why: 'this backup is from a different version' }; o = o.data; }
+    if (!o || typeof o !== 'object' || o.schema !== SCHEMA) return { ok: false };
+    const d = blank();
+    if (o.read && typeof o.read === 'object') for (const [id, k] of Object.entries(o.read)) if (LESSON_BY_ID[id] && typeof k === 'string' && DATE_RE.test(k)) d.read[id] = k;
+    if (o.deck && typeof o.deck === 'object') for (const [id, c] of Object.entries(o.deck)) {
+      if (!LESSON_BY_ID[id] || !c || typeof c !== 'object') continue;
+      const box = Number(c.box), due = Number(c.due);
+      if (Number.isInteger(box) && box >= 1 && box <= 5 && Number.isInteger(due) && due > 0 && due < 1e6) d.deck[id] = { box, due };
+    }
+    if (Array.isArray(o.log)) d.log = o.log.filter(e => e && LESSON_BY_ID[e.id] && Number.isFinite(e.t) && (e.g === 0 || e.g === 1)).slice(-5000).map(e => ({ id: e.id, t: e.t, g: e.g }));
+    const days = a => Array.isArray(a) ? [...new Set(a.filter(k => typeof k === 'string' && DATE_RE.test(k)))].sort().slice(-3000) : [];
+    d.active = days(o.active); d.frozen = days(o.frozen);
+    const int = (v, lo, hi, def) => Number.isInteger(v) && v >= lo && v <= hi ? v : def;
+    d.freezes = int(o.freezes, 0, 2, 1); d.best = int(o.best, 0, 100000, 0); d.awarded = int(o.awarded, 0, 100000, 0);
+    d.lastBackup = typeof o.lastBackup === 'string' && DATE_RE.test(o.lastBackup) ? o.lastBackup : null;
+    return { ok: true, data: d };
+  } catch (e) { return { ok: false }; }
+}
+
+/* ================= STREAK ================= */
+function covered() { return new Set([...S.active, ...S.frozen]); }
+function streak() {
+  const c = covered(); let n = dayNum(); if (!c.has(dayKey(n))) n--;
+  let s = 0; while (c.has(dayKey(n))) { s++; n--; }
+  return s;
+}
+function applyFreezes() {
+  if (!S.active.length) return;
+  const c = covered(); const last = Math.max(...[...c].map(keyToNum)); const today = dayNum();
+  const missed = today - last - 1;
+  if (missed > 0 && missed <= S.freezes) { for (let n = last + 1; n < today; n++) S.frozen.push(dayKey(n)); S.freezes -= missed; Store.save(S); toast(missed === 1 ? 'A streak freeze covered yesterday.' : missed + ' streak freezes used.'); }
+}
+function markActive() {
+  const k = dayKey(dayNum());
+  if (!S.active.includes(k)) S.active.push(k);
+  const s = streak(); S.best = Math.max(S.best, s);
+  if (s > 0 && s % 7 === 0 && S.awarded !== s) { S.awarded = s; if (S.freezes < 2) { S.freezes++; toast(s + '-day streak. You earned a streak freeze.'); } }
+  Store.save(S);
+}
+
+/* ================= LOGIC ================= */
+function dueIds() { const t = dayNum(); return Object.entries(S.deck).filter(([, c]) => c.due <= t).sort((a, b) => a[1].due - b[1].due).map(([id]) => id); }
+function readToday() { const k = dayKey(dayNum()); return Object.values(S.read).filter(v => v === k).length; }
+function nextLesson() {
+  const unread = ORDER.find(id => !S.read[id]); if (unread) return LESSON_BY_ID[unread];
+  return LESSON_BY_ID[[...ORDER].sort((a, b) => S.read[a].localeCompare(S.read[b]))[0]];
+}
+function finishLesson(id, addToReview) {
+  S.read[id] = dayKey(dayNum());
+  if (addToReview && !S.deck[id]) S.deck[id] = { box: 1, due: dayNum() + 1 };
+  markActive();
+}
+function grade(id, ok) {
+  const c = S.deck[id]; if (!c) return;
+  c.box = ok ? Math.min(5, c.box + 1) : 1; c.due = dayNum() + INTERVALS[c.box];
+  S.log.push({ id, t: Date.now(), g: ok ? 1 : 0 }); if (S.log.length > 5000) S.log = S.log.slice(-5000);
+  markActive();
+}
+
+/* ================= DOM HELPERS (no innerHTML with data) ================= */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return el;
+}
+let toastTimer;
+function toast(msg) { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = h('div', { class: 'toast', role: 'status' }, msg); document.body.append(t); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 2800); }
+const $view = () => document.getElementById('view');
+
+/* ================= NAV ================= */
+const TABS = [{ id: 'today', label: 'Today', ico: '☀' }, { id: 'library', label: 'Library', ico: '▤' }, { id: 'review', label: 'Review', ico: '↻' }, { id: 'you', label: 'You', ico: '○' }];
+let tab = 'today', shelfFilter = 'all';
+function go(t) { tab = t; render(); $view().focus({ preventScroll: true }); window.scrollTo(0, 0); }
+function renderTabs() {
+  const due = dueIds().length;
+  document.getElementById('tabs').replaceChildren(...TABS.map(t => h('button', { 'aria-current': tab === t.id ? 'page' : null, onclick: () => go(t.id) },
+    h('span', { class: 'ico', 'aria-hidden': 'true' }, t.ico), t.label, t.id === 'review' && due ? h('span', { class: 'badge', 'aria-label': due + ' due' }, due) : null)));
+  const s = streak(); document.getElementById('streakChip').textContent = '▲ ' + s + (s === 1 ? ' day' : ' days');
+}
+function render() { renderTabs(); ({ today: viewToday, library: viewLibrary, review: viewReview, you: viewYou })[tab](); }
+
+/* ================= VIEWS ================= */
+function weekDots() {
+  const t = dayNum(), names = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  return h('div', { class: 'week', 'aria-label': 'Last 7 days' }, Array.from({ length: 7 }, (_, i) => {
+    const n = t - 6 + i, k = dayKey(n), on = S.active.includes(k), fz = S.frozen.includes(k);
+    return h('div', null, h('span', { class: 'dot' + (on ? ' on' : fz ? ' frz' : ''), 'aria-label': k + (on ? ' done' : fz ? ' frozen' : '') }, on ? '✓' : fz ? '❄' : ''), names[new Date(n * 86400000).getUTCDay()]);
+  }));
+}
+function viewToday() {
+  const L = nextLesson(), done = readToday(), due = dueIds().length, shelf = SHELVES.find(s => s.id === L.shelf).name;
+  const kids = [];
+  if (!isStandalone() && /iPhone|iPad/.test(navigator.userAgent)) kids.push(h('div', { class: 'card hint' }, 'Tip: tap Share → Add to Home Screen. Progress in this Safari tab won’t carry over to the Home Screen app.'));
+  if (done === 0) kids.push(h('div', { class: 'card hero' }, h('p', { class: 'eyebrow' }, 'Today’s lesson · ' + shelf + ' · 3 min'), h('h2', null, L.title), h('p', { class: 'hook muted' }, L.hook), h('button', { class: 'btn primary block', onclick: () => openReader(L.id) }, 'Start')));
+  else kids.push(h('div', { class: 'card' }, h('p', { class: 'eyebrow' }, 'Done for today'), h('h2', { class: 'serif', style: 'margin:0 0 6px;font-size:22px' }, done === 1 ? 'One idea in. That’s the habit.' : done + ' ideas today.'), h('p', { class: 'muted', style: 'margin:0 0 14px' }, 'Up next: ' + L.title), h('button', { class: 'btn block', onclick: () => openReader(L.id) }, 'One more')));
+  if (due) kids.push(h('div', { class: 'card warn' }, h('p', { class: 'eyebrow' }, 'Review'), h('p', { style: 'margin:0 0 12px' }, due + (due === 1 ? ' idea is' : ' ideas are') + ' ready to recall. Under a minute.'), h('button', { class: 'btn primary block', onclick: () => go('review') }, 'Review now')));
+  kids.push(h('div', { class: 'card' }, h('p', { class: 'eyebrow' }, 'This week'), weekDots()));
+  if (backupStale()) kids.push(h('div', { class: 'card hint' }, 'It’s been a while since your last backup. ', h('button', { class: 'btn small', onclick: exportData }, 'Back up now')));
+  $view().replaceChildren(...kids);
+}
+function viewLibrary() {
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter by shelf' }, [{ id: 'all', name: 'All' }, ...SHELVES].map(s => h('button', { 'aria-pressed': String(shelfFilter === s.id), onclick: () => { shelfFilter = s.id; viewLibrary(); } }, s.name)));
+  const list = LESSONS.filter(l => shelfFilter === 'all' || l.shelf === shelfFilter);
+  const n = LESSONS.filter(l => S.read[l.id]).length;
+  $view().replaceChildren(h('p', { class: 'muted', style: 'margin:0 0 10px' }, n + ' of ' + LESSONS.length + ' read'), chips,
+    h('ul', { class: 'list' }, list.map(l => h('li', null, h('button', { class: 'lesson-row', onclick: () => openReader(l.id) },
+      h('span', null, h('span', { class: 't' }, l.title), h('span', { class: 's' }, l.hook)),
+      h('span', { class: 'tick' + (S.read[l.id] ? ' on' : ''), 'aria-label': S.read[l.id] ? 'read' : 'unread' }, S.read[l.id] ? '✓' : ''))))));
+}
+let reviewQueue = null, reviewDone = 0;
+function viewReview() {
+  if (!reviewQueue || !reviewQueue.length) { reviewQueue = dueIds(); }
+  const id = reviewQueue[0];
+  if (!id) {
+    const total = Object.keys(S.deck).length;
+    const next = Object.values(S.deck).map(c => c.due).sort((a, b) => a - b)[0];
+    $view().replaceChildren(h('div', { class: 'card' }, h('p', { class: 'eyebrow' }, 'Review'),
+      h('h2', { class: 'serif', style: 'margin:0 0 8px;font-size:22px' }, reviewDone ? 'All clear. ' + reviewDone + ' recalled.' : 'Nothing due.'),
+      h('p', { class: 'muted', style: 'margin:0 0 14px' }, total ? 'Next review ' + (next - dayNum() <= 1 ? 'tomorrow' : 'in ' + (next - dayNum()) + ' days') + '. ' + total + ' ideas in your deck.' : 'Finish a lesson and its key idea comes back here the next day, then at growing gaps.'),
+      h('button', { class: 'btn block', onclick: () => go('today') }, 'Back to Today')));
+    reviewDone = 0; return;
+  }
+  const L = LESSON_BY_ID[id], c = S.deck[id];
+  const ta = h('textarea', { 'aria-label': 'Your answer', placeholder: 'Answer from memory first. Producing it is what makes it stick.' });
+  const ansBox = h('div');
+  const actions = h('div', { style: 'margin-top:14px' });
+  const reveal = h('button', { class: 'btn primary block', onclick: () => {
+    ansBox.replaceChildren(h('div', { class: 'answer' }, L.a));
+    actions.replaceChildren(h('div', { class: 'row' },
+      h('button', { class: 'btn', onclick: () => { grade(id, false); reviewQueue.shift(); reviewDone++; render(); } }, 'Forgot'),
+      h('button', { class: 'btn primary', onclick: () => { grade(id, true); reviewQueue.shift(); reviewDone++; render(); } }, 'Got it')));
+  } }, 'Reveal');
+  actions.append(reveal);
+  $view().replaceChildren(h('p', { class: 'muted', style: 'margin:0 0 10px' }, reviewQueue.length + ' left'), h('div', { class: 'card' },
+    h('p', { class: 'eyebrow' }, L.title + ' · box ' + c.box + ' of 5'), h('p', { class: 'serif', style: 'font-size:21px;margin:0 0 14px' }, L.q), ta, ansBox, actions));
+}
+function viewYou() {
+  const read = LESSONS.filter(l => S.read[l.id]).length, reviews = S.log.length;
+  const file = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: e => importFile(e.target.files[0]) });
+  const undo = localStorage.getItem(UNDO_KEY);
+  $view().replaceChildren(
+    h('div', { class: 'card' }, h('div', { class: 'stat' }, h('div', null, h('b', null, streak()), h('span', null, 'streak')), h('div', null, h('b', null, S.best), h('span', null, 'best')), h('div', null, h('b', null, S.freezes), h('span', null, 'freezes'))), weekDots(),
+      h('p', { class: 'muted hint', style: 'margin:14px 0 0' }, 'A freeze covers a missed day automatically. Earn one every 7 days, hold up to 2.')),
+    h('div', { class: 'card' }, h('div', { class: 'stat' }, h('div', null, h('b', null, read), h('span', null, 'lessons')), h('div', null, h('b', null, Object.keys(S.deck).length), h('span', null, 'in deck')), h('div', null, h('b', null, reviews), h('span', null, 'recalls')))),
+    h('div', { class: 'card', id: 'backupCard' }, h('p', { class: 'eyebrow' }, 'Backup'), h('p', { class: 'muted hint', style: 'margin:0 0 12px' }, 'Your progress lives only on this device. Last backup: ' + (S.lastBackup || 'never') + '.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: exportData }, 'Export'), h('button', { class: 'btn', onclick: () => file.click() }, 'Import')), file,
+      undo ? h('button', { class: 'btn block small', style: 'margin-top:10px', onclick: undoImport }, 'Undo last import') : null),
+    h('div', { class: 'card' }, h('p', { class: 'eyebrow' }, 'Danger zone'), h('button', { class: 'btn block small', onclick: resetAll }, 'Reset all progress')));
+}
+
+/* ================= READER ================= */
+let R = null;
+function openReader(id) {
+  const L = LESSON_BY_ID[id];
+  R = { L, i: 0, steps: ['hook', ...L.cards.map((_, i) => 'c' + i), 'recall', 'apply'], typed: '', revealed: false };
+  const el = document.getElementById('reader'); el.hidden = false; document.body.style.overflow = 'hidden'; drawReader();
+}
+function closeReader() { document.getElementById('reader').hidden = true; document.body.style.overflow = ''; R = null; render(); }
+function step(d) { if (!R) return; const n = R.i + d; if (n < 0 || n >= R.steps.length) return; if (R.steps[R.i] === 'recall') { const ta = document.querySelector('#reader textarea'); if (ta) R.typed = ta.value; } R.i = n; drawReader(); }
+function drawReader() {
+  const { L, i, steps } = R, s = steps[i], el = document.getElementById('reader');
+  const bar = h('div', { class: 'bar', 'aria-hidden': 'true' }, steps.map((_, j) => h('i', { class: j <= i ? 'on' : '' })));
+  const head = h('div', { class: 'head' }, h('button', { class: 'icon-btn', 'aria-label': 'Close lesson', onclick: closeReader }, '✕'), h('span', { class: 'muted hint' }, (i + 1) + ' / ' + steps.length), h('span', { style: 'width:44px' }));
+  let body, nav;
+  const back = h('button', { class: 'btn', onclick: () => step(-1), disabled: i === 0 }, 'Back');
+  if (s === 'hook') { body = [h('p', { class: 'eyebrow' }, SHELVES.find(x => x.id === L.shelf).name), h('h2', null, L.title), h('p', { class: 'big' }, L.hook)]; nav = h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => step(1) }, 'Begin')); }
+  else if (s[0] === 'c') { const k = +s.slice(1); body = [h('p', { class: 'eyebrow' }, 'Key idea ' + (k + 1) + ' of ' + L.cards.length), h('p', { class: 'big' }, L.cards[k])]; nav = h('div', { class: 'row' }, back, h('button', { class: 'btn primary', onclick: () => step(1) }, 'Next')); }
+  else if (s === 'recall') {
+    const ta = h('textarea', { 'aria-label': 'Your answer', placeholder: 'Type your answer before revealing.' }); ta.value = R.typed;
+    const ans = h('div'); if (R.revealed) ans.append(h('div', { class: 'answer' }, L.a));
+    body = [h('p', { class: 'eyebrow' }, 'Recall'), h('p', { class: 'big', style: 'margin-bottom:14px' }, L.q), ta, ans];
+    nav = h('div', { class: 'row' }, back, R.revealed ? h('button', { class: 'btn primary', onclick: () => step(1) }, 'Next') : h('button', { class: 'btn primary', onclick: () => { R.typed = ta.value; R.revealed = true; drawReader(); } }, 'Reveal'));
+  } else {
+    const cb = h('input', { type: 'checkbox', checked: !S.deck[L.id] });
+    body = [h('p', { class: 'eyebrow' }, 'Use it today'), h('p', { class: 'big' }, L.act), h('label', { class: 'check' }, cb, S.deck[L.id] ? 'Already in your review deck' : 'Add this idea to review')];
+    if (S.deck[L.id]) cb.disabled = true;
+    nav = h('div', { class: 'row' }, back, h('button', { class: 'btn primary', onclick: () => { finishLesson(L.id, cb.checked); closeReader(); toast('Lesson done.'); } }, 'Finish'));
+  }
+  el.replaceChildren(bar, head, h('div', { class: 'body' }, body), h('div', { class: 'nav' }, nav));
+}
+document.addEventListener('keydown', e => { if (!R || e.target.tagName === 'TEXTAREA') return; if (e.key === 'ArrowRight') { const s = R.steps[R.i]; if (s !== 'recall' && s !== 'apply') step(1); } if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Escape') closeReader(); });
+let tx = null;
+document.getElementById('reader').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+document.getElementById('reader').addEventListener('touchend', e => { if (tx == null || !R) return; const dx = e.changedTouches[0].clientX - tx; tx = null; const s = R.steps[R.i]; if (dx < -60 && s !== 'recall' && s !== 'apply') step(1); else if (dx > 60) step(-1); });
+
+/* ================= BACKUP ================= */
+function backupStale() { const any = S.active.length > 2; if (!any) return false; if (!S.lastBackup) return true; return dayNum() - keyToNum(S.lastBackup) >= 7; }
+function exportData() {
+  S.lastBackup = dayKey(dayNum()); Store.save(S);
+  const blob = new Blob([JSON.stringify({ app: 'margin', schema: SCHEMA, exportedAt: new Date().toISOString(), data: S }, null, 1)], { type: 'application/json' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: 'margin-backup-' + S.lastBackup + '.json' }); document.body.append(a); a.click(); a.remove();
+  toast('Backup saved.'); render();
+}
+function importFile(f) {
+  if (!f) return;
+  if (f.size > 2e6) { toast('Import failed: file is too large to be a backup. Nothing was changed.'); return; }
+  const rd = new FileReader();
+  rd.onload = () => {
+    let parsed; try { parsed = JSON.parse(rd.result); } catch (e) { toast('Import failed: this file isn’t a backup. Nothing was changed.'); return; }
+    if (!parsed || parsed.app !== 'margin') { toast('Import failed: this file isn’t a Margin backup. Nothing was changed.'); return; }
+    const v = validate(parsed); if (!v.ok) { toast('Import failed: ' + (v.why || 'the backup is damaged') + '. Nothing was changed.'); return; }
+    const d = v.data, card = document.getElementById('backupCard');
+    const when = typeof parsed.exportedAt === 'string' ? parsed.exportedAt.slice(0, 10) : 'unknown date';
+    const pv = h('div', { class: 'answer' }, h('p', { style: 'margin:0 0 10px' }, 'Backup from ' + when + ': ' + Object.keys(d.read).length + ' lessons read, ' + Object.keys(d.deck).length + ' review cards, ' + d.active.length + ' active days.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => applyImport(d, 'merge') }, 'Merge'), h('button', { class: 'btn small', onclick: () => applyImport(d, 'replace') }, 'Replace'), h('button', { class: 'btn small', onclick: () => pv.remove() }, 'Cancel')));
+    card.append(pv);
+  };
+  rd.readAsText(f);
+}
+function applyImport(d, mode) {
+  try { localStorage.setItem(UNDO_KEY, JSON.stringify(S)); } catch (e) { }
+  if (mode === 'replace') S = d;
+  else {
+    for (const [id, k] of Object.entries(d.read)) if (!S.read[id] || k < S.read[id]) S.read[id] = k;
+    for (const [id, c] of Object.entries(d.deck)) if (!S.deck[id] || c.box > S.deck[id].box) S.deck[id] = c;
+    S.active = [...new Set([...S.active, ...d.active])].sort(); S.frozen = [...new Set([...S.frozen, ...d.frozen])].sort();
+    S.log = [...S.log, ...d.log].sort((a, b) => a.t - b.t).slice(-5000); S.best = Math.max(S.best, d.best); S.freezes = Math.max(S.freezes, d.freezes);
+  }
+  Store.save(S); toast(mode === 'replace' ? 'Backup restored. You can undo this.' : 'Backup merged. You can undo this.'); render();
+}
+function undoImport() { const raw = localStorage.getItem(UNDO_KEY); if (!raw) return; const v = validate(JSON.parse(raw)); if (v.ok) { S = v.data; Store.save(S); localStorage.removeItem(UNDO_KEY); toast('Import undone.'); render(); } }
+function resetAll() { if (!window.confirm('Erase all progress on this device? Export a backup first if you might want it back.')) return; try { localStorage.setItem(UNDO_KEY, JSON.stringify(S)); } catch (e) { } S = blank(); Store.save(S); toast('Progress reset. "Undo last import" on this screen restores it.'); render(); }
+
+/* ================= PLATFORM ================= */
+function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+if (isStandalone() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+
+applyFreezes();
+render();
+</script>
+</body>
+</html>
