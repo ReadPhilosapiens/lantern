@@ -67,11 +67,12 @@ nav.tabs .ico{font-size:20px;line-height:1}
 .reader .bar i.on{background:var(--accent)}
 .reader .head{display:flex;align-items:center;justify-content:space-between;max-width:560px;width:100%;margin:0 auto}
 .icon-btn{min-width:44px;min-height:44px;border:0;background:none;font-size:22px;border-radius:12px}
-.reader .body{flex:1;overflow:auto;max-width:560px;width:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center;padding:10px 0}
+.reader .body{flex:1;overflow:auto;max-width:560px;width:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:safe center;padding:10px 0}
 .reader .body h2{font-size:30px;line-height:1.15;margin:0 0 14px}
 .reader .body p.big{font-family:Georgia,serif;font-size:22px;line-height:1.45;margin:0}
 .reader .nav{max-width:560px;width:100%;margin:0 auto}
 textarea{width:100%;min-height:110px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px;font:inherit;resize:vertical}
+.more{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.more>button{min-height:44px;border:0;background:none;color:var(--accent);font-weight:700;padding:0}.more p{font-size:16px;line-height:1.55;margin:8px 0}.more a{color:var(--accent)}
 .answer{border-left:4px solid var(--accent);padding:10px 14px;background:var(--soft);border-radius:0 12px 12px 0;margin-top:14px}
 label.check{display:flex;align-items:center;gap:10px;min-height:44px;margin:14px 0}
 label.check input{width:22px;height:22px}
@@ -90,6 +91,7 @@ label.check input{width:22px;height:22px}
 <section class="reader" id="reader" hidden aria-modal="true" role="dialog" aria-label="Lesson"></section>
 
 <script src="books.js"></script>
+<script src="deep.js"></script>
 <script>
 'use strict';
 /* ================= CONTENT (original micro-lessons) ================= */
@@ -432,11 +434,26 @@ function viewYou() {
 let R = null;
 function openReader(id) {
   const L = ITEM_BY_ID[id], book = isBook(id);
-  R = { L, book, i: 0, steps: ['hook', ...(book ? L.ideas : L.cards).map((_, i) => 'c' + i), 'recall', 'apply'], typed: '', revealed: false };
+  R = { L, book, i: 0, steps: ['hook', ...(book ? L.ideas : L.cards).map((_, i) => 'c' + i), 'recall', 'apply'], typed: '', revealed: false, more: false };
   const el = document.getElementById('reader'); el.hidden = false; document.body.style.overflow = 'hidden'; drawReader();
 }
 function closeReader() { document.getElementById('reader').hidden = true; document.body.style.overflow = ''; R = null; render(); }
 function step(d) { if (!R) return; const n = R.i + d; if (n < 0 || n >= R.steps.length) return; if (R.steps[R.i] === 'recall') { const ta = document.querySelector('#reader textarea'); if (ta) R.typed = ta.value; } R.i = n; drawReader(); }
+function wikiLink(q) { return 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(q); }
+function readFurther() {
+  const { L, book } = R, d = !book && typeof DEEP !== 'undefined' ? DEEP[L.id] : null;
+  const toggle = h('button', { 'aria-expanded': String(R.more), onclick: () => { R.more = !R.more; drawReader(); } }, R.more ? 'Read further ▴' : 'Read further ▾');
+  if (!R.more) return h('div', { class: 'more' }, toggle);
+  const kids = [];
+  if (d) { d.p.forEach(t => kids.push(h('p', null, t))); kids.push(h('p', { class: 'eyebrow', style: 'margin:12px 0 4px' }, 'Read next')); d.more.forEach(t => kids.push(h('p', { style: 'margin:2px 0' }, '• ' + t))); kids.push(h('p', null, h('a', { href: wikiLink(d.wiki), target: '_blank', rel: 'noopener' }, 'Open on Wikipedia ↗'))); }
+  else if (book) {
+    kids.push(h('p', null, 'Want the full depth? These open outside the app.'));
+    kids.push(h('p', null, h('a', { href: wikiLink(L.title + ' ' + L.author), target: '_blank', rel: 'noopener' }, 'About the book on Wikipedia ↗')));
+    kids.push(h('p', null, h('a', { href: wikiLink(L.author), target: '_blank', rel: 'noopener' }, 'About ' + L.author + ' ↗')));
+    kids.push(h('p', null, h('a', { href: 'https://www.goodreads.com/search?q=' + encodeURIComponent(L.title + ' ' + L.author), target: '_blank', rel: 'noopener' }, 'Reviews on Goodreads ↗')));
+  }
+  return h('div', { class: 'more' }, toggle, ...kids);
+}
 function drawReader() {
   const { L, i, steps } = R, s = steps[i], el = document.getElementById('reader');
   const bar = h('div', { class: 'bar', 'aria-hidden': 'true' }, steps.map((_, j) => h('i', { class: j <= i ? 'on' : '' })));
@@ -456,6 +473,7 @@ function drawReader() {
     if (S.deck[L.id]) cb.disabled = true;
     nav = h('div', { class: 'row' }, back, h('button', { class: 'btn primary', onclick: () => { finishLesson(L.id, cb.checked); closeReader(); toast('Lesson done.'); } }, 'Finish'));
   }
+  if (s !== 'recall') body = [...[body].flat(), readFurther()];
   el.replaceChildren(bar, head, h('div', { class: 'body' }, body), h('div', { class: 'nav' }, nav));
 }
 document.addEventListener('keydown', e => { if (!R || e.target.tagName === 'TEXTAREA') return; if (e.key === 'ArrowRight') { const s = R.steps[R.i]; if (s !== 'recall' && s !== 'apply') step(1); } if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Escape') closeReader(); });
