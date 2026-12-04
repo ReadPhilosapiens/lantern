@@ -89,6 +89,7 @@ label.check input{width:22px;height:22px}
 <nav class="tabs" aria-label="Sections"><div class="in" id="tabs"></div></nav>
 <section class="reader" id="reader" hidden aria-modal="true" role="dialog" aria-label="Lesson"></section>
 
+<script src="books.js"></script>
 <script>
 'use strict';
 /* ================= CONTENT (original micro-lessons) ================= */
@@ -241,8 +242,13 @@ const LESSONS = [
   act:'Write tomorrow’s plan tonight: levels, setups, size, max loss.'}
 ];
 const LESSON_BY_ID = Object.fromEntries(LESSONS.map(l => [l.id, l]));
+const BOOK_BY_ID = Object.fromEntries(BOOKS.map(b => [b.id, b]));
+const ITEM_BY_ID = { ...LESSON_BY_ID, ...BOOK_BY_ID };
+const isBook = id => id.startsWith('b-');
 // Interleave shelves so "next lesson" rotates topics
-const ORDER = (() => { const by = SHELVES.map(s => LESSONS.filter(l => l.shelf === s.id)); const out = []; for (let i = 0; by.some(a => a[i]); i++) by.forEach(a => a[i] && out.push(a[i].id)); return out; })();
+function interleave(shelves, items) { const by = shelves.map(s => items.filter(l => l.shelf === s.id)); const out = []; for (let i = 0; by.some(a => a[i]); i++) by.forEach(a => a[i] && out.push(a[i].id)); return out; }
+const ORDER = interleave(SHELVES, LESSONS);
+const BOOK_ORDER = interleave(BOOK_SHELVES, BOOKS);
 
 /* ================= DATES (local days) ================= */
 function dayNum(d = new Date()) { return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); }
@@ -267,13 +273,13 @@ function validate(o) {
     if (o.app === 'margin') { if (o.schema !== SCHEMA) return { ok: false, why: 'this backup is from a different version' }; o = o.data; }
     if (!o || typeof o !== 'object' || o.schema !== SCHEMA) return { ok: false };
     const d = blank();
-    if (o.read && typeof o.read === 'object') for (const [id, k] of Object.entries(o.read)) if (LESSON_BY_ID[id] && typeof k === 'string' && DATE_RE.test(k)) d.read[id] = k;
+    if (o.read && typeof o.read === 'object') for (const [id, k] of Object.entries(o.read)) if (ITEM_BY_ID[id] && typeof k === 'string' && DATE_RE.test(k)) d.read[id] = k;
     if (o.deck && typeof o.deck === 'object') for (const [id, c] of Object.entries(o.deck)) {
-      if (!LESSON_BY_ID[id] || !c || typeof c !== 'object') continue;
+      if (!ITEM_BY_ID[id] || !c || typeof c !== 'object') continue;
       const box = Number(c.box), due = Number(c.due);
       if (Number.isInteger(box) && box >= 1 && box <= 5 && Number.isInteger(due) && due > 0 && due < 1e6) d.deck[id] = { box, due };
     }
-    if (Array.isArray(o.log)) d.log = o.log.filter(e => e && LESSON_BY_ID[e.id] && Number.isFinite(e.t) && (e.g === 0 || e.g === 1)).slice(-5000).map(e => ({ id: e.id, t: e.t, g: e.g }));
+    if (Array.isArray(o.log)) d.log = o.log.filter(e => e && typeof e.id === 'string' && ITEM_BY_ID[e.id] && Number.isFinite(e.t) && (e.g === 0 || e.g === 1)).slice(-5000).map(e => ({ id: e.id, t: e.t, g: e.g }));
     const days = a => Array.isArray(a) ? [...new Set(a.filter(k => typeof k === 'string' && DATE_RE.test(k)))].sort().slice(-3000) : [];
     d.active = days(o.active); d.frozen = days(o.frozen);
     const int = (v, lo, hi, def) => Number.isInteger(v) && v >= lo && v <= hi ? v : def;
@@ -306,11 +312,10 @@ function markActive() {
 
 /* ================= LOGIC ================= */
 function dueIds() { const t = dayNum(); return Object.entries(S.deck).filter(([, c]) => c.due <= t).sort((a, b) => a[1].due - b[1].due).map(([id]) => id); }
-function readToday() { const k = dayKey(dayNum()); return Object.values(S.read).filter(v => v === k).length; }
-function nextLesson() {
-  const unread = ORDER.find(id => !S.read[id]); if (unread) return LESSON_BY_ID[unread];
-  return LESSON_BY_ID[[...ORDER].sort((a, b) => S.read[a].localeCompare(S.read[b]))[0]];
-}
+function readToday(books) { const k = dayKey(dayNum()); return Object.entries(S.read).filter(([id, v]) => v === k && isBook(id) === !!books).length; }
+function nextFrom(order) { const unread = order.find(id => !S.read[id]); if (unread) return ITEM_BY_ID[unread]; return ITEM_BY_ID[[...order].sort((a, b) => S.read[a].localeCompare(S.read[b]))[0]]; }
+function nextLesson() { return nextFrom(ORDER); }
+function nextBook() { return nextFrom(BOOK_ORDER); }
 function finishLesson(id, addToReview) {
   S.read[id] = dayKey(dayNum());
   if (addToReview && !S.deck[id]) S.deck[id] = { box: 1, due: dayNum() + 1 };
@@ -341,7 +346,7 @@ const $view = () => document.getElementById('view');
 
 /* ================= NAV ================= */
 const TABS = [{ id: 'today', label: 'Today', ico: '☀' }, { id: 'library', label: 'Library', ico: '▤' }, { id: 'review', label: 'Review', ico: '↻' }, { id: 'you', label: 'You', ico: '○' }];
-let tab = 'today', shelfFilter = 'all';
+let tab = 'today', shelfFilter = 'all', libMode = 'lessons', bookFilter = 'all';
 function go(t) { tab = t; render(); $view().focus({ preventScroll: true }); window.scrollTo(0, 0); }
 function renderTabs() {
   const due = dueIds().length;
@@ -360,23 +365,26 @@ function weekDots() {
   }));
 }
 function viewToday() {
-  const L = nextLesson(), done = readToday(), due = dueIds().length, shelf = SHELVES.find(s => s.id === L.shelf).name;
+  const L = nextLesson(), done = readToday(false), Bk = nextBook(), bdone = readToday(true), due = dueIds().length, shelf = SHELVES.find(s => s.id === L.shelf).name;
   const kids = [];
   if (!isStandalone() && /iPhone|iPad/.test(navigator.userAgent)) kids.push(h('div', { class: 'card hint' }, 'Tip: tap Share → Add to Home Screen. Progress in this Safari tab won’t carry over to the Home Screen app.'));
   if (done === 0) kids.push(h('div', { class: 'card hero' }, h('p', { class: 'eyebrow' }, 'Today’s lesson · ' + shelf + ' · 3 min'), h('h2', null, L.title), h('p', { class: 'hook muted' }, L.hook), h('button', { class: 'btn primary block', onclick: () => openReader(L.id) }, 'Start')));
   else kids.push(h('div', { class: 'card' }, h('p', { class: 'eyebrow' }, 'Done for today'), h('h2', { class: 'serif', style: 'margin:0 0 6px;font-size:22px' }, done === 1 ? 'One idea in. That’s the habit.' : done + ' ideas today.'), h('p', { class: 'muted', style: 'margin:0 0 14px' }, 'Up next: ' + L.title), h('button', { class: 'btn block', onclick: () => openReader(L.id) }, 'One more')));
+  kids.push(h('div', { class: 'card hero' }, h('p', { class: 'eyebrow' }, (bdone ? 'Book read today \u00b7 up next' : 'Today\u2019s book') + ' \u00b7 ' + BOOK_SHELVES.find(s => s.id === Bk.shelf).name + ' \u00b7 5 min'), h('h2', { style: 'font-size:24px' }, Bk.title), h('p', { class: 'muted', style: 'margin:-4px 0 6px' }, Bk.author), h('p', { class: 'hook muted' }, Bk.hook), h('button', { class: 'btn block' + (bdone ? '' : ' primary'), onclick: () => openReader(Bk.id) }, bdone ? 'Read another' : 'Read key ideas')));
   if (due) kids.push(h('div', { class: 'card warn' }, h('p', { class: 'eyebrow' }, 'Review'), h('p', { style: 'margin:0 0 12px' }, due + (due === 1 ? ' idea is' : ' ideas are') + ' ready to recall. Under a minute.'), h('button', { class: 'btn primary block', onclick: () => go('review') }, 'Review now')));
   kids.push(h('div', { class: 'card' }, h('p', { class: 'eyebrow' }, 'This week'), weekDots()));
   if (backupStale()) kids.push(h('div', { class: 'card hint' }, 'It’s been a while since your last backup. ', h('button', { class: 'btn small', onclick: exportData }, 'Back up now')));
   $view().replaceChildren(...kids);
 }
 function viewLibrary() {
-  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter by shelf' }, [{ id: 'all', name: 'All' }, ...SHELVES].map(s => h('button', { 'aria-pressed': String(shelfFilter === s.id), onclick: () => { shelfFilter = s.id; viewLibrary(); } }, s.name)));
-  const list = LESSONS.filter(l => shelfFilter === 'all' || l.shelf === shelfFilter);
-  const n = LESSONS.filter(l => S.read[l.id]).length;
-  $view().replaceChildren(h('p', { class: 'muted', style: 'margin:0 0 10px' }, n + ' of ' + LESSONS.length + ' read'), chips,
+  const books = libMode === 'books', shelves = books ? BOOK_SHELVES : SHELVES, items = books ? BOOKS : LESSONS, cur = books ? bookFilter : shelfFilter;
+  const seg = h('div', { class: 'chips', role: 'group', 'aria-label': 'Library section' }, [['lessons', 'Lessons'], ['books', 'Books (' + BOOKS.length + ')']].map(([m, t]) => h('button', { 'aria-pressed': String(libMode === m), onclick: () => { libMode = m; viewLibrary(); } }, t)));
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter by shelf' }, [{ id: 'all', name: 'All' }, ...shelves].map(s => h('button', { 'aria-pressed': String(cur === s.id), onclick: () => { if (books) bookFilter = s.id; else shelfFilter = s.id; viewLibrary(); } }, s.name)));
+  const list = items.filter(l => cur === 'all' || l.shelf === cur);
+  const n = items.filter(l => S.read[l.id]).length;
+  $view().replaceChildren(seg, h('p', { class: 'muted', style: 'margin:0 0 10px' }, n + ' of ' + items.length + ' read'), chips,
     h('ul', { class: 'list' }, list.map(l => h('li', null, h('button', { class: 'lesson-row', onclick: () => openReader(l.id) },
-      h('span', null, h('span', { class: 't' }, l.title), h('span', { class: 's' }, l.hook)),
+      h('span', null, h('span', { class: 't' }, l.title), h('span', { class: 's' }, books ? l.author : l.hook)),
       h('span', { class: 'tick' + (S.read[l.id] ? ' on' : ''), 'aria-label': S.read[l.id] ? 'read' : 'unread' }, S.read[l.id] ? '✓' : ''))))));
 }
 let reviewQueue = null, reviewDone = 0;
@@ -392,7 +400,7 @@ function viewReview() {
       h('button', { class: 'btn block', onclick: () => go('today') }, 'Back to Today')));
     reviewDone = 0; return;
   }
-  const L = LESSON_BY_ID[id], c = S.deck[id];
+  const L = ITEM_BY_ID[id], c = S.deck[id];
   const ta = h('textarea', { 'aria-label': 'Your answer', placeholder: 'Answer from memory first. Producing it is what makes it stick.' });
   const ansBox = h('div');
   const actions = h('div', { style: 'margin-top:14px' });
@@ -423,8 +431,8 @@ function viewYou() {
 /* ================= READER ================= */
 let R = null;
 function openReader(id) {
-  const L = LESSON_BY_ID[id];
-  R = { L, i: 0, steps: ['hook', ...L.cards.map((_, i) => 'c' + i), 'recall', 'apply'], typed: '', revealed: false };
+  const L = ITEM_BY_ID[id], book = isBook(id);
+  R = { L, book, i: 0, steps: ['hook', ...(book ? L.ideas : L.cards).map((_, i) => 'c' + i), 'recall', 'apply'], typed: '', revealed: false };
   const el = document.getElementById('reader'); el.hidden = false; document.body.style.overflow = 'hidden'; drawReader();
 }
 function closeReader() { document.getElementById('reader').hidden = true; document.body.style.overflow = ''; R = null; render(); }
@@ -435,8 +443,8 @@ function drawReader() {
   const head = h('div', { class: 'head' }, h('button', { class: 'icon-btn', 'aria-label': 'Close lesson', onclick: closeReader }, '✕'), h('span', { class: 'muted hint' }, (i + 1) + ' / ' + steps.length), h('span', { style: 'width:44px' }));
   let body, nav;
   const back = h('button', { class: 'btn', onclick: () => step(-1), disabled: i === 0 }, 'Back');
-  if (s === 'hook') { body = [h('p', { class: 'eyebrow' }, SHELVES.find(x => x.id === L.shelf).name), h('h2', null, L.title), h('p', { class: 'big' }, L.hook)]; nav = h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => step(1) }, 'Begin')); }
-  else if (s[0] === 'c') { const k = +s.slice(1); body = [h('p', { class: 'eyebrow' }, 'Key idea ' + (k + 1) + ' of ' + L.cards.length), h('p', { class: 'big' }, L.cards[k])]; nav = h('div', { class: 'row' }, back, h('button', { class: 'btn primary', onclick: () => step(1) }, 'Next')); }
+  if (s === 'hook') { body = [h('p', { class: 'eyebrow' }, (R.book ? BOOK_SHELVES : SHELVES).find(x => x.id === L.shelf).name + (R.book ? ' \u00b7 ' + L.ideas.length + ' key ideas' : '')), h('h2', null, L.title), R.book ? h('p', { class: 'muted', style: 'margin:-6px 0 14px' }, L.author) : null, h('p', { class: 'big' }, L.hook)]; nav = h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => step(1) }, 'Begin')); }
+  else if (s[0] === 'c') { const k = +s.slice(1); body = R.book ? [h('p', { class: 'eyebrow' }, 'Key idea ' + (k + 1) + ' of ' + L.ideas.length), h('p', { class: 'big' }, L.ideas[k][0]), h('div', { class: 'answer' }, h('p', { class: 'eyebrow', style: 'margin:0 0 4px' }, 'What you take from this'), L.ideas[k][1])] : [h('p', { class: 'eyebrow' }, 'Key idea ' + (k + 1) + ' of ' + L.cards.length), h('p', { class: 'big' }, L.cards[k])]; nav = h('div', { class: 'row' }, back, h('button', { class: 'btn primary', onclick: () => step(1) }, 'Next')); }
   else if (s === 'recall') {
     const ta = h('textarea', { 'aria-label': 'Your answer', placeholder: 'Type your answer before revealing.' }); ta.value = R.typed;
     const ans = h('div'); if (R.revealed) ans.append(h('div', { class: 'answer' }, L.a));
@@ -444,7 +452,7 @@ function drawReader() {
     nav = h('div', { class: 'row' }, back, R.revealed ? h('button', { class: 'btn primary', onclick: () => step(1) }, 'Next') : h('button', { class: 'btn primary', onclick: () => { R.typed = ta.value; R.revealed = true; drawReader(); } }, 'Reveal'));
   } else {
     const cb = h('input', { type: 'checkbox', checked: !S.deck[L.id] });
-    body = [h('p', { class: 'eyebrow' }, 'Use it today'), h('p', { class: 'big' }, L.act), h('label', { class: 'check' }, cb, S.deck[L.id] ? 'Already in your review deck' : 'Add this idea to review')];
+    body = [h('p', { class: 'eyebrow' }, R.book ? 'Your takeaways' : 'Use it today'), R.book ? h('ul', { style: 'margin:0;padding-left:20px;font-size:17px' }, L.ideas.map(x => h('li', { style: 'margin-bottom:6px' }, x[1]))) : h('p', { class: 'big' }, L.act), R.book ? h('p', { class: 'muted', style: 'margin:10px 0 0' }, 'Pick one and use it today.') : null, h('label', { class: 'check' }, cb, S.deck[L.id] ? 'Already in your review deck' : 'Add this idea to review')];
     if (S.deck[L.id]) cb.disabled = true;
     nav = h('div', { class: 'row' }, back, h('button', { class: 'btn primary', onclick: () => { finishLesson(L.id, cb.checked); closeReader(); toast('Lesson done.'); } }, 'Finish'));
   }
