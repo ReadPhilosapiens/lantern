@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Lantern</title>
+<script>try{var t=localStorage.getItem("lantern.theme");if(t&&t!=="editorial")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <style>
 :root{--bg:#f4efe4;--card:#fffdf8;--ink:#1d1b18;--muted:#6b645a;--line:#e3dccd;--accent:#a8481a;--accent-ink:#fff;--good:#2f6b4a;--soft:#efe6d4}
 @media (prefers-color-scheme:dark){:root{--bg:#161513;--card:#201e1b;--ink:#efe9dd;--muted:#a39a8b;--line:#34302a;--accent:#e0804f;--accent-ink:#161513;--good:#7dbb95;--soft:#2a2722}}
@@ -79,6 +80,64 @@ label.check input{width:22px;height:22px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
 .warn{border-color:var(--accent)}
 .hint{font-size:14px}
+
+/* ---------- design styles ---------- */
+html[data-theme="glass"]{--bg:#6f5ff0;--card:rgba(255,255,255,.18);--ink:#fff;--muted:rgba(255,255,255,.78);--line:rgba(255,255,255,.38);--accent:#fff;--accent-ink:#4b3fd1;--good:#7df0b4;--soft:rgba(255,255,255,.2)}
+html[data-theme="glass"] body,html[data-theme="glass"] .reader{background:linear-gradient(160deg,#7b6cf6 0%,#b36ad8 55%,#f29a8b 100%) fixed}
+html[data-theme="glass"] .card,html[data-theme="glass"] .lesson-row,html[data-theme="glass"] nav.tabs,html[data-theme="glass"] textarea,html[data-theme="glass"] .chips button{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html[data-theme="glass"] .card{border-radius:24px}
+html[data-theme="glass"] .btn,html[data-theme="glass"] .chips button{border-radius:999px}
+html[data-theme="glass"] .chips button[aria-pressed="true"]{background:#fff;color:#4b3fd1;border-color:#fff}
+html[data-theme="glass"] .answer{background:rgba(255,255,255,.16)}
+html[data-theme="glass"] textarea::placeholder{color:rgba(255,255,255,.7)}
+
+html[data-theme="academia"]{--bg:#211812;--card:#2c2119;--ink:#ecdfc6;--muted:#b8a687;--line:#5a4630;--accent:#c9a45c;--accent-ink:#211812;--good:#8fae6b;--soft:#382a1e}
+html[data-theme="academia"] body{font-family:Georgia,"Iowan Old Style",serif}
+html[data-theme="academia"] h1,html[data-theme="academia"] h2,html[data-theme="academia"] .lesson-row .t{font-style:italic;font-weight:500}
+html[data-theme="academia"] .eyebrow{color:var(--accent);letter-spacing:.16em}
+html[data-theme="academia"] .eyebrow::before{content:"\2726  "}
+html[data-theme="academia"] .btn.primary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+html[data-theme="academia"] .card,html[data-theme="academia"] .lesson-row{border-radius:4px}
+
+html[data-theme="swiss"]{--bg:#fff;--card:#fff;--ink:#000;--muted:#555;--line:#000;--accent:#e3000f;--accent-ink:#fff;--good:#000;--soft:#f1f1f1}
+html[data-theme="swiss"] body,html[data-theme="swiss"] h1,html[data-theme="swiss"] h2,html[data-theme="swiss"] .serif,html[data-theme="swiss"] .reader .body p.big{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+html[data-theme="swiss"] h1,html[data-theme="swiss"] h2{font-weight:800;letter-spacing:-.035em}
+html[data-theme="swiss"] .reader .body h2{font-size:40px;line-height:1}
+html[data-theme="swiss"] .card,html[data-theme="swiss"] .lesson-row,html[data-theme="swiss"] .btn,html[data-theme="swiss"] .chips button,html[data-theme="swiss"] textarea,html[data-theme="swiss"] .chip,html[data-theme="swiss"] .answer{border-radius:0}
+html[data-theme="swiss"] .card{border:0;border-top:6px solid var(--accent);padding-left:0;padding-right:0}
+html[data-theme="swiss"] .eyebrow{color:#000;letter-spacing:.02em}
+
+html[data-theme="bauhaus"]{--bg:#f2ede1;--card:#fff;--ink:#111;--muted:#555;--line:#111;--accent:#d7262a;--accent-ink:#fff;--good:#1d4fa3;--soft:#f2c200}
+html[data-theme="bauhaus"] body,html[data-theme="bauhaus"] h1,html[data-theme="bauhaus"] h2,html[data-theme="bauhaus"] .serif,html[data-theme="bauhaus"] .reader .body p.big{font-family:Futura,"Century Gothic","Avenir Next",sans-serif}
+html[data-theme="bauhaus"] h1,html[data-theme="bauhaus"] h2{font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+html[data-theme="bauhaus"] .card,html[data-theme="bauhaus"] .lesson-row,html[data-theme="bauhaus"] .btn,html[data-theme="bauhaus"] .chips button,html[data-theme="bauhaus"] textarea,html[data-theme="bauhaus"] .answer{border-radius:0;border-width:2px}
+html[data-theme="bauhaus"] #view>.card:nth-child(3n+1){border-top:8px solid #d7262a}
+html[data-theme="bauhaus"] #view>.card:nth-child(3n+2){border-top:8px solid #1d4fa3}
+html[data-theme="bauhaus"] #view>.card:nth-child(3n){border-top:8px solid #f2c200}
+html[data-theme="bauhaus"] header.top h1::before{content:"";display:inline-block;width:18px;height:18px;border-radius:50%;background:#d7262a;margin-right:8px;box-shadow:24px 0 0 -3px #1d4fa3;vertical-align:1px;margin-right:30px}
+html[data-theme="bauhaus"] .chip{border-radius:0;background:#f2c200}
+
+html[data-theme="zen"]{--bg:#f6f4ef;--card:#f6f4ef;--ink:#3a3a36;--muted:#8a8a82;--line:#e4e1d8;--accent:#b8432f;--accent-ink:#fff;--good:#7a8a6a;--soft:#eeebe3}
+html[data-theme="zen"] h1,html[data-theme="zen"] h2,html[data-theme="zen"] .lesson-row .t{font-weight:400;letter-spacing:.06em}
+html[data-theme="zen"] .card{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:26px 4px}
+html[data-theme="zen"] .lesson-row{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+html[data-theme="zen"] .btn{border-radius:2px}
+html[data-theme="zen"] .btn.primary{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+html[data-theme="zen"] .eyebrow{font-weight:400;letter-spacing:.2em}
+html[data-theme="zen"] header.top h1::after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent);margin-left:10px;vertical-align:2px}
+html[data-theme="zen"] .reader .body p.big{line-height:1.75}
+
+html[data-theme="notebook"]{--bg:#fdfcf7;--card:transparent;--ink:#22314f;--muted:#5a6a88;--line:#cfe0f2;--accent:#2a5db0;--accent-ink:#fff;--good:#2f7a4a;--soft:#eef4fb}
+html[data-theme="notebook"] body,html[data-theme="notebook"] .reader{background-color:#fdfcf7;background-image:linear-gradient(90deg,transparent 30px,#f0b9b9 30px,#f0b9b9 32px,transparent 32px),repeating-linear-gradient(#fdfcf7 0 27px,#cfe0f2 27px 28px)}
+html[data-theme="notebook"] h1,html[data-theme="notebook"] h2,html[data-theme="notebook"] .lesson-row .t,html[data-theme="notebook"] .serif{font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-weight:400}
+html[data-theme="notebook"] .card,html[data-theme="notebook"] .lesson-row{border:1.5px solid var(--ink);border-radius:6px 14px 8px 12px;background:rgba(255,255,255,.55)}
+html[data-theme="notebook"] .eyebrow{color:#b04040;text-transform:none;letter-spacing:0;font-size:14px}
+html[data-theme="notebook"] .btn{border:1.5px solid var(--ink);border-radius:8px 12px 6px 14px}
+html[data-theme="notebook"] .app{padding-left:44px}
+.themes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.themes button{min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;text-align:left;padding:10px 12px}
+.themes button[aria-pressed="true"]{border:2px solid var(--accent)}
+.themes small{display:block;font-weight:400;color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:no-preference){.reader .body>*{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
 </style>
 </head>
@@ -424,6 +483,7 @@ function viewYou() {
     h('div', { class: 'card' }, h('div', { class: 'stat' }, h('div', null, h('b', null, streak()), h('span', null, 'streak')), h('div', null, h('b', null, S.best), h('span', null, 'best')), h('div', null, h('b', null, S.freezes), h('span', null, 'freezes'))), weekDots(),
       h('p', { class: 'muted hint', style: 'margin:14px 0 0' }, 'A freeze covers a missed day automatically. Earn one every 7 days, hold up to 2.')),
     h('div', { class: 'card' }, h('div', { class: 'stat' }, h('div', null, h('b', null, read), h('span', null, 'lessons')), h('div', null, h('b', null, Object.keys(S.deck).length), h('span', null, 'in deck')), h('div', null, h('b', null, reviews), h('span', null, 'recalls')))),
+    themeCard(),
     h('div', { class: 'card', id: 'backupCard' }, h('p', { class: 'eyebrow' }, 'Backup'), h('p', { class: 'muted hint', style: 'margin:0 0 12px' }, 'Your progress lives only on this device. Last backup: ' + (S.lastBackup || 'never') + '.'),
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: exportData }, 'Export'), h('button', { class: 'btn', onclick: () => file.click() }, 'Import')), file,
       undo ? h('button', { class: 'btn block small', style: 'margin-top:10px', onclick: undoImport }, 'Undo last import') : null),
@@ -519,11 +579,35 @@ function applyImport(d, mode) {
 function undoImport() { const raw = localStorage.getItem(UNDO_KEY); if (!raw) return; const v = validate(JSON.parse(raw)); if (v.ok) { S = v.data; Store.save(S); localStorage.removeItem(UNDO_KEY); toast('Import undone.'); render(); } }
 function resetAll() { if (!window.confirm('Erase all progress on this device? Export a backup first if you might want it back.')) return; try { localStorage.setItem(UNDO_KEY, JSON.stringify(S)); } catch (e) { } S = blank(); Store.save(S); toast('Progress reset. "Undo last import" on this screen restores it.'); render(); }
 
+/* ================= THEMES ================= */
+const THEMES = [
+  { id: 'editorial', name: 'Editorial', note: 'Default, follows light/dark', color: '#f4efe4' },
+  { id: 'glass', name: 'Glass', note: 'Frosted cards, soft gradient', color: '#7b6cf6' },
+  { id: 'academia', name: 'Dark academia', note: 'Old library, gold accents', color: '#211812' },
+  { id: 'swiss', name: 'Swiss', note: 'Strict grid, bold sans, red', color: '#ffffff' },
+  { id: 'bauhaus', name: 'Bauhaus', note: 'Primary colours, shapes', color: '#f2ede1' },
+  { id: 'zen', name: 'Japanese zen', note: 'Quiet, spacious, ink', color: '#f6f4ef' },
+  { id: 'notebook', name: 'Notebook', note: 'Lined paper, handwriting', color: '#fdfcf7' }
+];
+function currentTheme() { try { const t = localStorage.getItem('lantern.theme'); return THEMES.some(x => x.id === t) ? t : 'editorial'; } catch (e) { return 'editorial'; } }
+function applyTheme(id) {
+  if (!THEMES.some(x => x.id === id)) id = 'editorial';
+  if (id === 'editorial') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', id);
+  try { localStorage.setItem('lantern.theme', id); } catch (e) { }
+  if (id !== 'editorial') document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', THEMES.find(x => x.id === id).color));
+}
+function themeCard() {
+  const cur = currentTheme();
+  return h('div', { class: 'card' }, h('p', { class: 'eyebrow' }, 'Design style'),
+    h('div', { class: 'themes', role: 'group', 'aria-label': 'Design style' }, THEMES.map(t => h('button', { 'aria-pressed': String(cur === t.id), onclick: () => { applyTheme(t.id); render(); toast(t.name + ' style on.'); } }, t.name, h('small', null, t.note)))));
+}
+
 /* ================= PLATFORM ================= */
 function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
 if (isStandalone() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
 
+applyTheme(currentTheme());
 applyFreezes();
 render();
 </script>
