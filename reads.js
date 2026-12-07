@@ -37,7 +37,7 @@ function viewReads() {
   const saved = a.filter(r => r.paras).length;
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter reads' }, [['unread', 'Unread'], ['done', 'Finished'], ['all', 'All']].map(([m, t]) => h('button', { 'aria-pressed': String(readsFilter === m), onclick: () => { readsFilter = m; viewReads(); } }, t)));
   $view().replaceChildren(
-    h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;margin:0 0 10px' }, h('p', { class: 'muted', style: 'margin:0' }, saved + ' of ' + a.length + ' saved offline'), h('span', { class: 'row', style: 'gap:6px' }, h('button', { class: 'btn small', onclick: () => document.getElementById('readsFile').click() }, 'Import'), h('button', { class: 'btn small', onclick: () => openReadEdit(null) }, '+ Add')), h('input', { type: 'file', id: 'readsFile', accept: 'application/json,.json', style: 'display:none', onchange: e => importReads(e.target.files[0]) })),
+    h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;margin:0 0 10px' }, h('p', { class: 'muted', style: 'margin:0' }, saved + ' of ' + a.length + ' saved offline'), h('span', { class: 'row', style: 'gap:6px' }, a.some(r => !r.paras) ? h('button', { class: 'btn small primary', onclick: downloadPack }, 'Download all') : null, h('button', { class: 'btn small', onclick: () => document.getElementById('readsFile').click() }, 'Import'), h('button', { class: 'btn small', onclick: () => openReadEdit(null) }, '+ Add')), h('input', { type: 'file', id: 'readsFile', accept: 'application/json,.json', style: 'display:none', onchange: e => importReads(e.target.files[0]) })),
     chips,
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Sort reads' }, [['list', 'My order'], ['likes', 'Most liked'], ['short', 'Shortest']].map(([m, t]) => h('button', { 'aria-pressed': String(readsSort === m), onclick: () => { readsSort = m; viewReads(); } }, t))),
     list.length ? h('ul', { class: 'list' }, list.map(r => h('li', null, h('button', { class: 'lesson-row', onclick: () => r.paras ? openRead(r.id) : openReadEdit(r.id) },
@@ -120,7 +120,12 @@ function importReads(f) {
   const rd = new FileReader();
   rd.onload = () => {
     let p; try { p = JSON.parse(rd.result); } catch (e) { toast('Import failed: not an article file.'); return; }
-    if (!p || p.app !== 'lantern-reads' || !Array.isArray(p.reads)) { toast('Import failed: not a Lantern article file.'); return; }
+    applyPack(p);
+  };
+  rd.readAsText(f);
+}
+function applyPack(p) {
+    if (!p || p.app !== 'lantern-reads' || !Array.isArray(p.reads)) { toast('Import failed: not a Lantern article file.'); return false; }
     const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
     const cur = Reads.all(); let added = 0, filled = 0;
     for (const r of p.reads) {
@@ -132,7 +137,23 @@ function importReads(f) {
       if (r.paid === true) ex.paid = true;
       if (paras && paras.length && (!ex.paras || paras.length > ex.paras.length)) { ex.paras = paras; filled++; }
     }
-    if (Reads.save(cur)) { toast(filled + ' articles saved offline' + (added ? ', ' + added + ' new' : '') + '.'); render(); }
-  };
-  rd.readAsText(f);
+    if (Reads.save(cur)) { toast(filled + ' articles saved offline' + (added ? ', ' + added + ' new' : '') + '.'); render(); return true; }
+    return false;
+}
+// Locked article pack on the site: only readable with your password, then kept on this device
+const b64u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function downloadPack() {
+  let pass; try { pass = localStorage.getItem('lantern.packpass'); } catch (e) { }
+  if (!pass) pass = window.prompt('Password for your article pack:');
+  if (!pass) return;
+  toast('Downloading articles…');
+  try {
+    const f = await (await fetch('articles.enc', { cache: 'no-store' })).json();
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64u8(f.salt), iterations: f.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    let buf;
+    try { buf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(f.iv) }, key, b64u8(f.ct)); } catch (e) { try { localStorage.removeItem('lantern.packpass'); } catch (x) { } toast('Wrong password. Nothing was changed.'); return; }
+    const txt = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    if (applyPack(JSON.parse(txt))) { try { localStorage.setItem('lantern.packpass', pass); } catch (e) { } }
+  } catch (e) { toast('Download failed. Check your connection and try again.'); }
 }
