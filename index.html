@@ -73,6 +73,12 @@ nav.tabs .ico{font-size:20px;line-height:1}
 .reader .body p.big{font-family:Georgia,serif;font-size:22px;line-height:1.45;margin:0}
 .reader .nav{max-width:560px;width:100%;margin:0 auto}
 textarea{width:100%;min-height:110px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px;font:inherit;resize:vertical}
+.field{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 12px;font:inherit;margin:0 0 10px}
+.steps{margin:0 0 16px;padding-left:20px;line-height:1.5}.steps li{margin:0 0 6px}.steps a{color:var(--accent);font-weight:700}
+.longread{max-width:620px;margin:0 auto;padding:6px 2px 30px;font-family:Georgia,serif;line-height:1.65}
+.longread h2{font-size:1.55em;line-height:1.2;margin:4px 0 14px}.longread h3{font-size:1.15em;margin:1.6em 0 .5em}
+.longread p{margin:0 0 1em}.longread blockquote{margin:0 0 1em;padding-left:14px;border-left:3px solid var(--accent);color:var(--muted)}
+.longread .card,.longread .eyebrow{font-family:inherit}.longread a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center}
 .more{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.more>button{min-height:44px;border:0;background:none;color:var(--accent);font-weight:700;padding:0}.more p{font-size:16px;line-height:1.55;margin:8px 0}.more a{color:var(--accent)}
 .answer{border-left:4px solid var(--accent);padding:10px 14px;background:var(--soft);border-radius:0 12px 12px 0;margin-top:14px}
 label.check{display:flex;align-items:center;gap:10px;min-height:44px;margin:14px 0}
@@ -151,6 +157,7 @@ html[data-theme="notebook"] .app{padding-left:44px}
 
 <script src="books.js"></script>
 <script src="deep.js"></script>
+<script src="reads.js"></script>
 <script>
 'use strict';
 /* ================= CONTENT (original micro-lessons) ================= */
@@ -406,7 +413,7 @@ function toast(msg) { document.querySelectorAll('.toast').forEach(t => t.remove(
 const $view = () => document.getElementById('view');
 
 /* ================= NAV ================= */
-const TABS = [{ id: 'today', label: 'Today', ico: '☀' }, { id: 'library', label: 'Library', ico: '▤' }, { id: 'review', label: 'Review', ico: '↻' }, { id: 'you', label: 'You', ico: '○' }];
+const TABS = [{ id: 'today', label: 'Today', ico: '☀' }, { id: 'library', label: 'Library', ico: '▤' }, { id: 'reads', label: 'Reads', ico: '❐' }, { id: 'review', label: 'Review', ico: '↻' }, { id: 'you', label: 'You', ico: '○' }];
 let tab = 'today', shelfFilter = 'all', libMode = 'lessons', bookFilter = 'all';
 function go(t) { tab = t; render(); $view().focus({ preventScroll: true }); window.scrollTo(0, 0); }
 function renderTabs() {
@@ -415,7 +422,7 @@ function renderTabs() {
     h('span', { class: 'ico', 'aria-hidden': 'true' }, t.ico), t.label, t.id === 'review' && due ? h('span', { class: 'badge', 'aria-label': due + ' due' }, due) : null)));
   const s = streak(); document.getElementById('streakChip').textContent = '▲ ' + s + (s === 1 ? ' day' : ' days');
 }
-function render() { renderTabs(); ({ today: viewToday, library: viewLibrary, review: viewReview, you: viewYou })[tab](); }
+function render() { renderTabs(); ({ today: viewToday, library: viewLibrary, reads: viewReads, review: viewReview, you: viewYou })[tab](); }
 
 /* ================= VIEWS ================= */
 function weekDots() {
@@ -433,6 +440,8 @@ function viewToday() {
   else kids.push(h('div', { class: 'card' }, h('p', { class: 'eyebrow' }, 'Done for today'), h('h2', { class: 'serif', style: 'margin:0 0 6px;font-size:22px' }, done === 1 ? 'One idea in. That’s the habit.' : done + ' ideas today.'), h('p', { class: 'muted', style: 'margin:0 0 14px' }, 'Up next: ' + L.title), h('button', { class: 'btn block', onclick: () => openReader(L.id) }, 'One more')));
   kids.push(h('div', { class: 'card hero' }, h('p', { class: 'eyebrow' }, (bdone ? 'Book read today \u00b7 up next' : 'Today\u2019s book') + ' \u00b7 ' + BOOK_SHELVES.find(s => s.id === Bk.shelf).name + ' \u00b7 5 min'), h('h2', { style: 'font-size:24px' }, Bk.title), h('p', { class: 'muted', style: 'margin:-4px 0 6px' }, Bk.author), h('p', { class: 'hook muted' }, Bk.hook), h('button', { class: 'btn block' + (bdone ? '' : ' primary'), onclick: () => openReader(Bk.id) }, bdone ? 'Read another' : 'Read key ideas')));
   if (due) kids.push(h('div', { class: 'card warn' }, h('p', { class: 'eyebrow' }, 'Review'), h('p', { style: 'margin:0 0 12px' }, due + (due === 1 ? ' idea is' : ' ideas are') + ' ready to recall. Under a minute.'), h('button', { class: 'btn primary block', onclick: () => go('review') }, 'Review now')));
+  const cr = Reads.all().filter(r => r.paras && !r.done).sort((a, b) => (b.pos || 0) - (a.pos || 0))[0];
+  if (cr) kids.push(h('div', { class: 'card' }, h('p', { class: 'eyebrow' }, (cr.pos > 0.02 ? 'Continue reading · ' + Math.round(cr.pos * 100) + '%' : 'Saved to read') + ' · ' + minutes(cr) + ' min'), h('p', { class: 'serif', style: 'font-size:19px;margin:0 0 12px' }, cr.title), h('button', { class: 'btn block', onclick: () => openRead(cr.id) }, 'Read')));
   kids.push(h('div', { class: 'card' }, h('p', { class: 'eyebrow' }, 'This week'), weekDots()));
   if (backupStale()) kids.push(h('div', { class: 'card hint' }, 'It’s been a while since your last backup. ', h('button', { class: 'btn small', onclick: exportData }, 'Back up now')));
   $view().replaceChildren(...kids);
@@ -536,7 +545,7 @@ function drawReader() {
   if (s !== 'recall') body = [...[body].flat(), readFurther()];
   el.replaceChildren(bar, head, h('div', { class: 'body' }, body), h('div', { class: 'nav' }, nav));
 }
-document.addEventListener('keydown', e => { if (!R || e.target.tagName === 'TEXTAREA') return; if (e.key === 'ArrowRight') { const s = R.steps[R.i]; if (s !== 'recall' && s !== 'apply') step(1); } if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Escape') closeReader(); });
+document.addEventListener('keydown', e => { if (!R && e.key === 'Escape' && !document.getElementById('reader').hidden && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'INPUT') { closeSheet(); return; } if (!R || e.target.tagName === 'TEXTAREA') return; if (e.key === 'ArrowRight') { const s = R.steps[R.i]; if (s !== 'recall' && s !== 'apply') step(1); } if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Escape') closeReader(); });
 let tx = null;
 document.getElementById('reader').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
 document.getElementById('reader').addEventListener('touchend', e => { if (tx == null || !R) return; const dx = e.changedTouches[0].clientX - tx; tx = null; const s = R.steps[R.i]; if (dx < -60 && s !== 'recall' && s !== 'apply') step(1); else if (dx > 60) step(-1); });
@@ -545,19 +554,19 @@ document.getElementById('reader').addEventListener('touchend', e => { if (tx == 
 function backupStale() { const any = S.active.length > 2; if (!any) return false; if (!S.lastBackup) return true; return dayNum() - keyToNum(S.lastBackup) >= 7; }
 function exportData() {
   S.lastBackup = dayKey(dayNum()); Store.save(S);
-  const blob = new Blob([JSON.stringify({ app: 'margin', schema: SCHEMA, exportedAt: new Date().toISOString(), data: S }, null, 1)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'margin', schema: SCHEMA, exportedAt: new Date().toISOString(), data: S, reads: Reads.all() }, null, 1)], { type: 'application/json' });
   const a = h('a', { href: URL.createObjectURL(blob), download: 'lantern-backup-' + S.lastBackup + '.json' }); document.body.append(a); a.click(); a.remove();
   toast('Backup saved.'); render();
 }
 function importFile(f) {
   if (!f) return;
-  if (f.size > 2e6) { toast('Import failed: file is too large to be a backup. Nothing was changed.'); return; }
+  if (f.size > 2e7) { toast('Import failed: file is too large to be a backup. Nothing was changed.'); return; }
   const rd = new FileReader();
   rd.onload = () => {
     let parsed; try { parsed = JSON.parse(rd.result); } catch (e) { toast('Import failed: this file isn’t a backup. Nothing was changed.'); return; }
     if (!parsed || parsed.app !== 'margin') { toast('Import failed: this file isn’t a Margin backup. Nothing was changed.'); return; }
     const v = validate(parsed); if (!v.ok) { toast('Import failed: ' + (v.why || 'the backup is damaged') + '. Nothing was changed.'); return; }
-    const d = v.data, card = document.getElementById('backupCard');
+    const d = v.data, card = document.getElementById('backupCard'); d.__reads = Array.isArray(parsed.reads) ? parsed.reads : [];
     const when = typeof parsed.exportedAt === 'string' ? parsed.exportedAt.slice(0, 10) : 'unknown date';
     const pv = h('div', { class: 'answer' }, h('p', { style: 'margin:0 0 10px' }, 'Backup from ' + when + ': ' + Object.keys(d.read).length + ' lessons read, ' + Object.keys(d.deck).length + ' review cards, ' + d.active.length + ' active days.'),
       h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => applyImport(d, 'merge') }, 'Merge'), h('button', { class: 'btn small', onclick: () => applyImport(d, 'replace') }, 'Replace'), h('button', { class: 'btn small', onclick: () => pv.remove() }, 'Cancel')));
@@ -574,7 +583,9 @@ function applyImport(d, mode) {
     S.active = [...new Set([...S.active, ...d.active])].sort(); S.frozen = [...new Set([...S.frozen, ...d.frozen])].sort();
     S.log = [...S.log, ...d.log].sort((a, b) => a.t - b.t).slice(-5000); S.best = Math.max(S.best, d.best); S.freezes = Math.max(S.freezes, d.freezes);
   }
-  Store.save(S); toast(mode === 'replace' ? 'Backup restored. You can undo this.' : 'Backup merged. You can undo this.'); render();
+  const inR = (d.__reads || []).filter(r => r && typeof r.url === 'string' && typeof r.title === 'string' && (r.paras == null || (Array.isArray(r.paras) && r.paras.every(x => typeof x === 'string'))));
+  if (inR.length) { const cur = Reads.all(); for (const r of inR) { const i = cur.findIndex(x => x.url === r.url); if (i < 0) cur.push(r); else if (!cur[i].paras && r.paras) cur[i] = r; } Reads.save(cur); }
+  delete d.__reads; Store.save(S); toast(mode === 'replace' ? 'Backup restored. You can undo this.' : 'Backup merged. You can undo this.'); render();
 }
 function undoImport() { const raw = localStorage.getItem(UNDO_KEY); if (!raw) return; const v = validate(JSON.parse(raw)); if (v.ok) { S = v.data; Store.save(S); localStorage.removeItem(UNDO_KEY); toast('Import undone.'); render(); } }
 function resetAll() { if (!window.confirm('Erase all progress on this device? Export a backup first if you might want it back.')) return; try { localStorage.setItem(UNDO_KEY, JSON.stringify(S)); } catch (e) { } S = blank(); Store.save(S); toast('Progress reset. "Undo last import" on this screen restores it.'); render(); }
