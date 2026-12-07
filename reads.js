@@ -37,7 +37,7 @@ function viewReads() {
   const saved = a.filter(r => r.paras).length;
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filter reads' }, [['unread', 'Unread'], ['done', 'Finished'], ['all', 'All']].map(([m, t]) => h('button', { 'aria-pressed': String(readsFilter === m), onclick: () => { readsFilter = m; viewReads(); } }, t)));
   $view().replaceChildren(
-    h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;margin:0 0 10px' }, h('p', { class: 'muted', style: 'margin:0' }, saved + ' of ' + a.length + ' saved offline'), h('button', { class: 'btn small', onclick: () => openReadEdit(null) }, '+ Add')),
+    h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;margin:0 0 10px' }, h('p', { class: 'muted', style: 'margin:0' }, saved + ' of ' + a.length + ' saved offline'), h('span', { class: 'row', style: 'gap:6px' }, h('button', { class: 'btn small', onclick: () => document.getElementById('readsFile').click() }, 'Import'), h('button', { class: 'btn small', onclick: () => openReadEdit(null) }, '+ Add')), h('input', { type: 'file', id: 'readsFile', accept: 'application/json,.json', style: 'display:none', onchange: e => importReads(e.target.files[0]) })),
     chips,
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Sort reads' }, [['list', 'My order'], ['likes', 'Most liked'], ['short', 'Shortest']].map(([m, t]) => h('button', { 'aria-pressed': String(readsSort === m), onclick: () => { readsSort = m; viewReads(); } }, t))),
     list.length ? h('ul', { class: 'list' }, list.map(r => h('li', null, h('button', { class: 'lesson-row', onclick: () => r.paras ? openRead(r.id) : openReadEdit(r.id) },
@@ -111,4 +111,28 @@ function openRead(id) {
     document.getElementById('readProg').style.width = Math.round(p * 100) + '%';
     clearTimeout(t); t = setTimeout(() => { const x = Reads.get(id); if (x && !x.done) { x.pos = Math.round(p * 1000) / 1000; Reads.put(x); } }, 400);
   }, { passive: true });
+}
+
+// Import an article pack (lantern-articles.json) made on the laptop: stored on this device only
+function importReads(f) {
+  if (!f) return;
+  if (f.size > 4e7) { toast('That file is too large.'); return; }
+  const rd = new FileReader();
+  rd.onload = () => {
+    let p; try { p = JSON.parse(rd.result); } catch (e) { toast('Import failed: not an article file.'); return; }
+    if (!p || p.app !== 'lantern-reads' || !Array.isArray(p.reads)) { toast('Import failed: not a Lantern article file.'); return; }
+    const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+    const cur = Reads.all(); let added = 0, filled = 0;
+    for (const r of p.reads) {
+      const u = r && cleanUrl(str(r.url, 600)); if (!u) continue;
+      const paras = Array.isArray(r.paras) ? r.paras.filter(x => typeof x === 'string').map(x => x.slice(0, 20000)).slice(0, 3000) : null;
+      let ex = cur.find(x => x.url === u);
+      if (!ex) { ex = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), url: u, title: str(r.title, 300) || hostOf(u), author: str(r.author, 120), added: dayKey(dayNum()), paras: null, done: null, pos: 0 }; cur.push(ex); added++; }
+      for (const k of ['likes', 'words']) if (Number.isFinite(r[k])) ex[k] = r[k];
+      if (r.paid === true) ex.paid = true;
+      if (paras && paras.length && (!ex.paras || paras.length > ex.paras.length)) { ex.paras = paras; filled++; }
+    }
+    if (Reads.save(cur)) { toast(filled + ' articles saved offline' + (added ? ', ' + added + ' new' : '') + '.'); render(); }
+  };
+  rd.readAsText(f);
 }
