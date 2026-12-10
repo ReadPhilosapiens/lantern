@@ -158,6 +158,7 @@ html[data-theme="notebook"] .app{padding-left:44px}
 <script src="books.js"></script>
 <script src="deep.js"></script>
 <script src="reads.js"></script>
+<script src="thoughts.js"></script>
 <script>
 'use strict';
 /* ================= CONTENT (original micro-lessons) ================= */
@@ -413,7 +414,7 @@ function toast(msg) { document.querySelectorAll('.toast').forEach(t => t.remove(
 const $view = () => document.getElementById('view');
 
 /* ================= NAV ================= */
-const TABS = [{ id: 'today', label: 'Today', ico: '☀' }, { id: 'library', label: 'Library', ico: '▤' }, { id: 'reads', label: 'Reads', ico: '❐' }, { id: 'review', label: 'Review', ico: '↻' }, { id: 'you', label: 'You', ico: '○' }];
+const TABS = [{ id: 'today', label: 'Today', ico: '☀' }, { id: 'library', label: 'Library', ico: '▤' }, { id: 'reads', label: 'Reads', ico: '❐' }, { id: 'review', label: 'Review', ico: '↻' }, { id: 'thoughts', label: 'Thoughts', ico: '✎' }, { id: 'you', label: 'You', ico: '○' }];
 let tab = 'today', shelfFilter = 'all', libMode = 'lessons', bookFilter = 'all';
 function go(t) { tab = t; render(); $view().focus({ preventScroll: true }); window.scrollTo(0, 0); }
 function renderTabs() {
@@ -422,7 +423,7 @@ function renderTabs() {
     h('span', { class: 'ico', 'aria-hidden': 'true' }, t.ico), t.label, t.id === 'review' && due ? h('span', { class: 'badge', 'aria-label': due + ' due' }, due) : null)));
   const s = streak(); document.getElementById('streakChip').textContent = '▲ ' + s + (s === 1 ? ' day' : ' days');
 }
-function render() { renderTabs(); ({ today: viewToday, library: viewLibrary, reads: viewReads, review: viewReview, you: viewYou })[tab](); }
+function render() { renderTabs(); ({ today: viewToday, library: viewLibrary, reads: viewReads, review: viewReview, thoughts: viewThoughts, you: viewYou })[tab](); }
 
 /* ================= VIEWS ================= */
 function weekDots() {
@@ -554,7 +555,7 @@ document.getElementById('reader').addEventListener('touchend', e => { if (tx == 
 function backupStale() { const any = S.active.length > 2; if (!any) return false; if (!S.lastBackup) return true; return dayNum() - keyToNum(S.lastBackup) >= 7; }
 function exportData() {
   S.lastBackup = dayKey(dayNum()); Store.save(S);
-  const blob = new Blob([JSON.stringify({ app: 'margin', schema: SCHEMA, exportedAt: new Date().toISOString(), data: S, reads: Reads.all() }, null, 1)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'margin', schema: SCHEMA, exportedAt: new Date().toISOString(), data: S, reads: Reads.all(), thoughts: Thoughts.get() }, null, 1)], { type: 'application/json' });
   const a = h('a', { href: URL.createObjectURL(blob), download: 'lantern-backup-' + S.lastBackup + '.json' }); document.body.append(a); a.click(); a.remove();
   toast('Backup saved.'); render();
 }
@@ -566,7 +567,7 @@ function importFile(f) {
     let parsed; try { parsed = JSON.parse(rd.result); } catch (e) { toast('Import failed: this file isn’t a backup. Nothing was changed.'); return; }
     if (!parsed || parsed.app !== 'margin') { toast('Import failed: this file isn’t a Margin backup. Nothing was changed.'); return; }
     const v = validate(parsed); if (!v.ok) { toast('Import failed: ' + (v.why || 'the backup is damaged') + '. Nothing was changed.'); return; }
-    const d = v.data, card = document.getElementById('backupCard'); d.__reads = Array.isArray(parsed.reads) ? parsed.reads : [];
+    const d = v.data, card = document.getElementById('backupCard'); d.__reads = Array.isArray(parsed.reads) ? parsed.reads : []; d.__th = parsed.thoughts && Array.isArray(parsed.thoughts.entries) ? parsed.thoughts : null;
     const when = typeof parsed.exportedAt === 'string' ? parsed.exportedAt.slice(0, 10) : 'unknown date';
     const pv = h('div', { class: 'answer' }, h('p', { style: 'margin:0 0 10px' }, 'Backup from ' + when + ': ' + Object.keys(d.read).length + ' lessons read, ' + Object.keys(d.deck).length + ' review cards, ' + d.active.length + ' active days.'),
       h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => applyImport(d, 'merge') }, 'Merge'), h('button', { class: 'btn small', onclick: () => applyImport(d, 'replace') }, 'Replace'), h('button', { class: 'btn small', onclick: () => pv.remove() }, 'Cancel')));
@@ -585,7 +586,8 @@ function applyImport(d, mode) {
   }
   const inR = (d.__reads || []).filter(r => r && typeof r.url === 'string' && typeof r.title === 'string' && (r.paras == null || (Array.isArray(r.paras) && r.paras.every(x => typeof x === 'string'))));
   if (inR.length) { const cur = Reads.all(); for (const r of inR) { const i = cur.findIndex(x => x.url === r.url); if (i < 0) cur.push(r); else if (!cur[i].paras && r.paras) cur[i] = r; } Reads.save(cur); }
-  delete d.__reads; Store.save(S); toast(mode === 'replace' ? 'Backup restored. You can undo this.' : 'Backup merged. You can undo this.'); render();
+  if (d.__th) { const C = Thoughts.get(); for (const e of d.__th.entries) if (e && typeof e.id === 'string' && typeof e.text === 'string' && !C.entries.some(x => x.id === e.id)) C.entries.push(e); for (const a of strs(d.__th.affirm)) if (!C.affirm.includes(a)) C.affirm.push(a); Thoughts.save(C); }
+  delete d.__reads; delete d.__th; Store.save(S); toast(mode === 'replace' ? 'Backup restored. You can undo this.' : 'Backup merged. You can undo this.'); render();
 }
 function undoImport() { const raw = localStorage.getItem(UNDO_KEY); if (!raw) return; const v = validate(JSON.parse(raw)); if (v.ok) { S = v.data; Store.save(S); localStorage.removeItem(UNDO_KEY); toast('Import undone.'); render(); } }
 function resetAll() { if (!window.confirm('Erase all progress on this device? Export a backup first if you might want it back.')) return; try { localStorage.setItem(UNDO_KEY, JSON.stringify(S)); } catch (e) { } S = blank(); Store.save(S); toast('Progress reset. "Undo last import" on this screen restores it.'); render(); }
@@ -621,6 +623,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { cons
 applyTheme(currentTheme());
 applyFreezes();
 render();
+showOpening();
 </script>
 </body>
 </html>
